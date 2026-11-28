@@ -70,7 +70,7 @@ node ../../docs/vectors/generate.mjs
 
 **M4 进行中**：图片收发、断线 resume 与 `SESSION_RESET` 重握手、`FLAG_SECURE`、release 禁明文均已完成。
 
-未实现：ja/ko/ru 三语、TalkBack 实测、相机拍摄、Baseline Profile、M5 签名与发布。
+5 种语言、相机拍摄与无障碍改写已完成。**尚需真机/模拟器**：TalkBack 走查与 Baseline Profile 生成。下一步 M5：签名、AAB、Play 内测轨道。
 
 ## 注意
 

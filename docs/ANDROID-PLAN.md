@@ -117,7 +117,7 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 
 **M2 已完成**：relay（`packages/relay`）R0–R3 落地；客户端传输层、`RoomRepository`、`RoomViewModel` 与三个页面全部接通。
 
-**M4 进行中**：断线恢复（resume token + `SESSION_RESET` 重建通道）、图片收发（Photo Picker + 1600px/WebP/500 KiB 压缩 + 异步解码渲染）、`FLAG_SECURE`、release 禁明文的 network security config 已完成。剩余：ja/ko/ru 三语、TalkBack 实测、相机拍摄、Baseline Profile。
+**M4 进行中**：断线恢复（resume token + `SESSION_RESET` 重建通道）、图片收发（Photo Picker + 1600px/WebP/500 KiB 压缩 + 异步解码渲染）、`FLAG_SECURE`、release 禁明文的 network security config 已完成。**M4 已完成**：5 种语言、相机拍摄（`ACTION_IMAGE_CAPTURE` + FileProvider，不申请 CAMERA 权限）、房间码按位朗读的无障碍处理。**剩余且需要设备/模拟器**：TalkBack 实测与 Baseline Profile 生成。
 
 **M3 已完成**：`SecureChannel` 驱动 X25519 握手（KEY_INIT/RESP/CONFIRM/CONFIRMED）、校验双方确认标签、派生方向密钥并暴露 6 位安全码；仓库层完成文本加解密与消息列表。40 个单测全绿，其中 `RoomRepositoryLinkTest` 用两个仓库实例跑完整握手并比对安全码，`RelayEndToEndTest` 启动真实 relay。`assembleRelease` 通过。剩余：图片收发与 `SESSION_RESET` 后的自动重握手（M4）。
 
