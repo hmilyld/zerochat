@@ -66,7 +66,9 @@ node ../../docs/vectors/generate.mjs
 
 **M2 完成**：relay（`packages/relay`）、帧编解码、HTTP/WS 客户端、`RoomRepository`、ViewModel 与三个页面已接通；`RelayEndToEndTest` 会启动真实 relay 跑完整生命周期。
 
-未实现（按 `docs/ANDROID-PLAN.md` 推进）：M3 加密握手与消息收发、M4 体验无障碍、M5 测试与发布。
+**M3 完成**：`SecureChannel` 实现完整握手与双向确认，仓库层用计数器 nonce 收发文本，聊天页有消息列表、输入框与安全码展示。
+
+未实现（按 `docs/ANDROID-PLAN.md` 推进）：图片收发、`SESSION_RESET` 自动重握手、M4 体验无障碍、M5 测试与发布。
 
 ## 注意
 

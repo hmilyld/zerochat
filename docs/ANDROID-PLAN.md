@@ -115,7 +115,9 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 
 **进度**：M0、M1 已完成。M1 交付 21 个单测（crypto 17 + network 4），其中 12 个用例与 `docs/vectors/generate.mjs` 的 Node 参考实现逐字节比对；`assembleRelease`（R8 + lintVital）已通过。
 
-**M2 已完成**：relay（`packages/relay`）R0–R3 落地；客户端传输层（`FrameCodec` / `RelayApi` / `OkHttpRoomTransport`）、`RoomRepository` 状态机、`RoomViewModel` 与三个页面全部接通。35 个单测（含一个**启动真实 relay 子进程**的端到端用例）全绿，`assembleRelease` 通过。下一步 M3：把 `:core:crypto` 的握手与消息收发接进会话。
+**M2 已完成**：relay（`packages/relay`）R0–R3 落地；客户端传输层、`RoomRepository`、`RoomViewModel` 与三个页面全部接通。
+
+**M3 已完成**：`SecureChannel` 驱动 X25519 握手（KEY_INIT/RESP/CONFIRM/CONFIRMED）、校验双方确认标签、派生方向密钥并暴露 6 位安全码；仓库层完成文本加解密与消息列表。40 个单测全绿，其中 `RoomRepositoryLinkTest` 用两个仓库实例跑完整握手并比对安全码，`RelayEndToEndTest` 启动真实 relay。`assembleRelease` 通过。剩余：图片收发与 `SESSION_RESET` 后的自动重握手（M4）。
 
 ---
 
