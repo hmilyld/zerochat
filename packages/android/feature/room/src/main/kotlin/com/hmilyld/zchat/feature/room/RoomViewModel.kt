@@ -3,6 +3,7 @@ package com.hmilyld.zchat.feature.room
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.hmilyld.zchat.core.data.ChatMessage
 import com.hmilyld.zchat.core.data.RoomRepository
 import com.hmilyld.zchat.core.data.SessionState
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,9 +30,17 @@ class RoomViewModel(
         initialValue = null,
     )
 
+    val messages: StateFlow<List<ChatMessage>> = repository.messages.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
     fun createRoom() = repository.createRoom()
 
     fun joinRoom(code: String) = repository.joinRoom(code.trim())
+
+    fun sendText(text: String) = repository.sendText(text)
 
     fun leave() = repository.leave()
 

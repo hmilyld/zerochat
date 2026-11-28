@@ -9,6 +9,9 @@
     <string name="chat_closed">Room closed</string>
     <string name="chat_leave">Leave and destroy the room</string>
     <string name="chat_sas_label">Safety code %1$s</string>
+    <string name="chat_input_hint">Message</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_locked">Waiting for the secure channel…</string>
 
     <string name="chat_error_room_not_found">No room with that code.</string>
     <string name="chat_error_room_full">That room already has two people.</string>

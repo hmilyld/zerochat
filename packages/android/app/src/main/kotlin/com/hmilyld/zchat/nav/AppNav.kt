@@ -35,6 +35,7 @@ fun ZeroChatNav(repository: RoomRepository) {
     val viewModel: RoomViewModel = viewModel(factory = RoomViewModel.factory(repository))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val code by viewModel.code.collectAsStateWithLifecycle()
+    val messages by viewModel.messages.collectAsStateWithLifecycle()
 
     val backStack = rememberNavBackStack(HomeRoute)
 
@@ -82,6 +83,8 @@ fun ZeroChatNav(repository: RoomRepository) {
                 ChatScreen(
                     state = state,
                     code = route.code,
+                    messages = messages,
+                    onSend = viewModel::sendText,
                     onLeave = {
                         viewModel.leave()
                         while (backStack.size > 1) backStack.removeLastOrNull()

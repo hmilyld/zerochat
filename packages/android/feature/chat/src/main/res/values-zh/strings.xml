@@ -9,6 +9,9 @@
     <string name="chat_closed">房间已关闭</string>
     <string name="chat_leave">退出并销毁房间</string>
     <string name="chat_sas_label">安全码 %1$s</string>
+    <string name="chat_input_hint">输入消息</string>
+    <string name="chat_send">发送</string>
+    <string name="chat_locked">正在等待安全通道…</string>
 
     <string name="chat_error_room_not_found">房间码不存在。</string>
     <string name="chat_error_room_full">房间里已经有两个人了。</string>
