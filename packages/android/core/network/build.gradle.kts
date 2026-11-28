@@ -25,3 +25,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+tasks.test {
+    // 端到端测试用真实 relay 子进程；缺少 node 依赖时测试会自行跳过。
+    systemProperty("zchat.relay.dir", rootProject.file("../../packages/relay").absolutePath)
+}
