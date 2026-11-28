@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">Room %1$s</string>
+    <string name="chat_placeholder">Handshake and messaging arrive in M1–M3.</string>
+    <string name="action_back">Back</string>
+</resources>

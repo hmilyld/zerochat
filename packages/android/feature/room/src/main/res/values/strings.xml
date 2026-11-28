@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Encrypted room</string>
+    <string name="home_subtitle">Create a room and read the 8-digit code out loud. Nothing is stored.</string>
+    <string name="action_create_room">Create room</string>
+    <string name="action_join_room">Join with a code</string>
+
+    <string name="create_title">Waiting for your partner</string>
+    <string name="create_hint">Read this code out loud. The room closes in 60 seconds if nobody joins.</string>
+
+    <string name="action_back">Back</string>
+</resources>

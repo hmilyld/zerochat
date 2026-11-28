@@ -1,0 +1,6 @@
+# Android 工程不参与镜像构建；同时排除本地产物与依赖，避免构建上下文膨胀。
+packages/android
+**/node_modules
+**/build
+**/.gradle
+.git

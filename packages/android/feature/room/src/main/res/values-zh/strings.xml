@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">加密房间</string>
+    <string name="home_subtitle">创建房间后把 8 位数字念给对方。不保存任何记录。</string>
+    <string name="action_create_room">创建房间</string>
+    <string name="action_join_room">输入数字加入</string>
+
+    <string name="create_title">等待对方加入</string>
+    <string name="create_hint">把下面这串数字念给对方。60 秒内无人加入，房间自动关闭。</string>
+
+    <string name="action_back">返回</string>
+</resources>

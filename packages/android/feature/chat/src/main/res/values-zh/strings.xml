@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">房间 %1$s</string>
+    <string name="chat_placeholder">握手与消息收发将在 M1–M3 接入。</string>
+    <string name="action_back">返回</string>
+</resources>

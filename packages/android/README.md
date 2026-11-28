@@ -1,0 +1,83 @@
+# ZeroChat Android
+
+原生 Android 客户端（Kotlin + Compose），协议见根目录 `docs/PROTOCOL.md`。
+
+## 要求
+
+- JDK 21（AGP 9 要求 17+，字节码目标 17）
+- Android SDK：`platforms;android-37.2`、`build-tools;37.0.0`、`platform-tools`
+- Gradle 由 wrapper 锁定为 9.9.1，不要用系统 Gradle 直接构建
+
+`local.properties` 写本机 SDK 路径，**不要提交**（已在 `.gitignore`）：
+
+```properties
+sdk.dir=/path/to/Android/Sdk
+```
+
+## 常用命令
+
+```bash
+# 编译 debug APK
+./gradlew :app:assembleDebug
+
+# 单元测试（纯 JVM，几秒级）
+./gradlew :core:crypto:test :core:network:test
+
+# 全量检查
+./gradlew test assembleDebug
+```
+
+产物路径：`app/build/outputs/apk/debug/app-debug.apk`
+
+## 模块
+
+| 模块 | 类型 | 职责 |
+|---|---|---|
+| `:app` | Android app | 单 Activity、导航、装配 |
+| `:core:crypto` | 纯 Kotlin/JVM | ZC/1 密钥派生、握手、AEAD、SAS。无 Android 依赖，可在 JVM 上测 |
+| `:core:network` | 纯 Kotlin/JVM | 帧编解码、HTTP/WS 传输、`RoomTransport` 抽象 |
+| `:core:data` | Android library | repository、会话状态机 |
+| `:core:designsystem` | Android library | 主题、色板、通用组件 |
+| `:feature:room` | Android library | 创建房间 / 8 位码 / 输码加入 |
+| `:feature:chat` | Android library | 消息列表、输入、SAS 核对、退出销毁 |
+
+依赖方向固定：`feature → data → network/crypto`，`crypto` 不依赖 Android。
+
+## 当前状态
+
+**M0 完成**：工程骨架、7 个模块、Material 3 主题、三个可导航 destination、CI。
+
+**M1 完成**：`:core:crypto` 全部实现并通过协议向量校验。
+
+| 能力 | 入口 |
+|---|---|
+| X25519 临时密钥与协商 | `X25519`（BouncyCastle 的 RFC 7748 实现 + 全零结果拒绝） |
+| HKDF-SHA256 | `Hkdf`（RFC 5869，含官方测试用例） |
+| 握手派生 / 双向确认 / SAS | `Handshake`、`SessionKeys` |
+| AES-256-GCM 计数器 nonce + AAD | `MessageSealer`、`MessageOpener`（seq 强制连续，重放即断开） |
+| 明文封装（文本 / 图片头） | `Payload` |
+
+```bash
+# 17 个单测，其中 12 个是与 Node 参考实现逐字节比对的协议向量
+./gradlew :core:crypto:test
+# 重新生成向量（会改写 zc1.json）
+node ../../docs/vectors/generate.mjs
+```
+
+未实现（按 `docs/ANDROID-PLAN.md` 推进）：M2 房间生命周期与 relay、M3 帧编解码与实时消息、M4 体验无障碍、M5 测试与发布。
+
+## 注意
+
+- 本仓库没有 Hilt：KSP 版本尚未对齐 Kotlin 2.4.21，M0 使用手写依赖容器（见 `docs/ANDROID-PLAN.md` §11.2 偏离项 D5）。
+- 不提交 `local.properties`、`*.jks`、`keystore.properties`。
+- 若依赖下载卡住或报 `Remote host terminated the handshake`，先看全局 `~/.gradle/gradle.properties` 里的 `systemProp.*.proxyHost`。Gradle 的并发下载容易被不稳定的代理打断，而 `curl` 单线程请求可能仍然正常。临时绕开而不改全局配置：
+
+```bash
+mkdir -p /tmp/guh-noproxy
+cp ~/.gradle/gradle.properties /tmp/guh-noproxy/gradle.properties
+sed -i '/proxyHost\|proxyPort\|nonProxyHosts/d' /tmp/guh-noproxy/gradle.properties
+ln -sfn ~/.gradle/caches /tmp/guh-noproxy/caches
+ln -sfn ~/.gradle/wrapper /tmp/guh-noproxy/wrapper
+GRADLE_USER_HOME=/tmp/guh-noproxy ./gradlew :app:assembleDebug
+```
+
