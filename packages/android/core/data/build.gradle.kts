@@ -21,6 +21,7 @@ android {
 
 dependencies {
     implementation(project(":core:network"))
+    implementation(project(":core:crypto"))
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)

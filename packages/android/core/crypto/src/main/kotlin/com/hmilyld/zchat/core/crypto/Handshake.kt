@@ -27,7 +27,7 @@ class SessionKeys internal constructor(
     fun receiveKey(seat: Seat): ByteArray = (if (seat == Seat.A) keyB2A else keyA2B).copyOf()
 
     /** A 校 B 的 tag、B 校 A 的 tag，因此 seat 决定用哪个 confirm key。 */
-    internal fun confirmationTag(seat: Seat, transcript: ByteArray): ByteArray {
+    fun confirmationTag(seat: Seat, transcript: ByteArray): ByteArray {
         val key = if (seat == Seat.A) confirmKeyA else confirmKeyB
         val label = if (seat == Seat.A) Zc1.CONFIRM_LABEL_A else Zc1.CONFIRM_LABEL_B
         val mac = Mac.getInstance("HmacSHA256")

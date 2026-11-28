@@ -19,6 +19,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** 16 字节 0x00..0x0F 的 base64url（无填充），供房间码解码使用。 */
+private const val ROOM_ID = "AAECAwQFBgcICQoLDA0ODw"
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomRepositoryTest {
 
@@ -56,7 +59,7 @@ class RoomRepositoryTest {
 
     private val created = CreatedRoom(
         code = "48213907",
-        roomId = "room-1",
+        roomId = ROOM_ID,
         ticket = "ticket-a",
         expiresAt = 1_000L,
     )
@@ -127,7 +130,7 @@ class RoomRepositoryTest {
         backgroundScope.launch { repo.frames.collect { received += it } }
         runCurrent()
 
-        val text = Frame(FrameType.TEXT, byteArrayOf(9, 9, 9))
+        val text = Frame(FrameType.TYPING, byteArrayOf(9, 9, 9))
         transport.emit(text)
         transport.emit(Frame(FrameType.PEER_JOINED, byteArrayOf(1)))
         runCurrent()
