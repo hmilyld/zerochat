@@ -444,7 +444,6 @@ private fun MessageList(
                 }
                 MessageRow(
                     message = message,
-                    showAvatar = !sameSender,
                     showRead = message.fromMe && message.read && message.id == lastFromMeId,
                     bubbleMaxWidth = bubbleMaxWidth,
                     onOpenFile = { onOpenFile(message) },
@@ -465,7 +464,6 @@ private fun MessageList(
 @Composable
 private fun MessageRow(
     message: ChatMessage,
-    showAvatar: Boolean,
     showRead: Boolean,
     bubbleMaxWidth: Dp,
     onOpenFile: () -> Unit,
@@ -482,7 +480,7 @@ private fun MessageRow(
         verticalAlignment = Alignment.Top,
     ) {
         if (!fromMe) {
-            if (showAvatar) PrivacyAvatar(isMe = false) else Spacer(Modifier.width(48.dp))
+            PrivacyAvatar(isMe = false)
             Spacer(Modifier.width(Spacing.sm))
         }
 
@@ -506,7 +504,7 @@ private fun MessageRow(
 
         if (fromMe) {
             Spacer(Modifier.width(Spacing.sm))
-            if (showAvatar) PrivacyAvatar(isMe = true) else Spacer(Modifier.width(48.dp))
+            PrivacyAvatar(isMe = true)
         }
     }
 }
