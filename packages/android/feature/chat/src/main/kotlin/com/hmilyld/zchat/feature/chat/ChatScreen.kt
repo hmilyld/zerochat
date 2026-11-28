@@ -429,28 +429,36 @@ private fun MessageList(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.md),
     ) {
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
             val previous = messages.getOrNull(index - 1)
-            if (previous == null || message.timestamp - previous.timestamp > 10 * 60_000) {
-                Text(
-                    text = timeFormat.format(Date(message.timestamp)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Spacing.xs),
+            val sameSender = previous != null &&
+                previous.fromMe == message.fromMe &&
+                message.timestamp - previous.timestamp <= 10 * 60_000
+            val newTimeGroup = previous == null || message.timestamp - previous.timestamp > 10 * 60_000
+
+            Column {
+                if (newTimeGroup) {
+                    Text(
+                        text = timeFormat.format(Date(message.timestamp)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Spacing.md, bottom = Spacing.md),
+                    )
+                }
+                MessageRow(
+                    message = message,
+                    showRead = message.fromMe && message.read && message.id == lastFromMeId,
+                    onOpenFile = { onOpenFile(message) },
+                    onOpenImage = onOpenImage,
                 )
+                // 同人连发紧凑、换人拉开，节奏对齐微信。
+                Spacer(Modifier.height(if (sameSender) 6.dp else 16.dp))
             }
-            MessageRow(
-                message = message,
-                showRead = message.fromMe && message.read && message.id == lastFromMeId,
-                onOpenFile = { onOpenFile(message) },
-                onOpenImage = onOpenImage,
-            )
         }
     }
 }
@@ -470,11 +478,16 @@ private fun MessageRow(
         val file = message.file
         val image = message.image
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val maxBubbleWidth = maxWidth * 0.78f
-            when {
-                file != null -> FileBubble(message, maxBubbleWidth, onOpenFile)
-                image != null -> ImageBubble(image, maxBubbleWidth, onClick = { onOpenImage(image) })
-                else -> TextBubble(text = message.text, fromMe = message.fromMe, maxWidth = maxBubbleWidth)
+            val maxBubbleWidth = maxWidth * 0.74f
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = if (message.fromMe) Arrangement.End else Arrangement.Start,
+            ) {
+                when {
+                    file != null -> FileBubble(message, maxBubbleWidth, onOpenFile)
+                    image != null -> ImageBubble(image, maxBubbleWidth, onClick = { onOpenImage(image) })
+                    else -> TextBubble(text = message.text, fromMe = message.fromMe, maxWidth = maxBubbleWidth)
+                }
             }
         }
         if (showRead) {
@@ -507,7 +520,7 @@ private fun TextBubble(text: String, fromMe: Boolean, maxWidth: androidx.compose
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             color = if (fromMe) colors.onPrimary else colors.onSurface,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = 10.dp),
         )
     }
 }
