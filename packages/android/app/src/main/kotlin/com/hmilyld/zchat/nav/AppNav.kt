@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,7 +23,6 @@ import com.hmilyld.zchat.feature.room.CreateRoomScreen
 import com.hmilyld.zchat.feature.room.HomeScreen
 import com.hmilyld.zchat.feature.room.JoinRoomScreen
 import com.hmilyld.zchat.feature.room.RoomViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -78,17 +76,6 @@ fun ZeroChatNav(repository: RoomRepository) {
             },
             onDismiss = { showLeaveConfirm = false },
         )
-    }
-
-    // 聊天页的返回是"退出并销毁"，不是回上一页。接管整个手势后，
-    // 系统不会再半划预演栈里的上一页（小米等机型上会露馅）。
-    PredictiveBackHandler(enabled = backStack.lastOrNull() is ChatRoute) { progress ->
-        try {
-            progress.collect { }
-            showLeaveConfirm = true
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        }
     }
 
     NavDisplay(

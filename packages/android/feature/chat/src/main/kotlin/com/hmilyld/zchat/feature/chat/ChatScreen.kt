@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -90,6 +91,7 @@ import com.hmilyld.zchat.core.designsystem.Touch
 import com.hmilyld.zchat.core.designsystem.ZeroChatType
 import com.hmilyld.zchat.core.designsystem.formatRoomCode
 import com.hmilyld.zchat.core.designsystem.formatSafetyCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -130,6 +132,18 @@ fun ChatScreen(
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
     val sas = (state as? SessionState.Ready)?.sas
+
+    // 聊天页的返回是"退出并销毁"，不是回上一页。这里接管整个手势，
+    // 系统不会再半划预演栈里的上一页；松手后才弹确认框。
+    // 必须放在聊天页内部：NavDisplay 也会注册回调，只有注册更晚的才会生效。
+    PredictiveBackHandler(enabled = true) { progress ->
+        try {
+            progress.collect { }
+            showLeaveConfirm = true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        }
+    }
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
