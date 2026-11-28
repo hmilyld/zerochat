@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">Комната %1$s</string>
+    <string name="chat_idle">Готово</string>
+    <string name="chat_connecting">Подключение…</string>
+    <string name="chat_waiting_peer">Ожидание собеседника…</string>
+    <string name="chat_handshaking">Устанавливаем защищённое соединение…</string>
+    <string name="chat_ready">Защищённое соединение установлено</string>
+    <string name="chat_closed">Комната закрыта</string>
+    <string name="chat_leave">Выйти и уничтожить комнату</string>
+    <string name="chat_sas_label">Код безопасности %1$s</string>
+    <string name="chat_input_hint">Сообщение</string>
+    <string name="chat_send">Отправить</string>
+    <string name="chat_image_pick">Изображение</string>
+    <string name="chat_image_compressing">Подготовка…</string>
+    <string name="chat_image_description">Зашифрованное изображение</string>
+    <string name="chat_attach">Вложение</string>
+    <string name="chat_take_photo">Камера</string>
+
+    <string name="chat_error_room_not_found">Комнаты с таким кодом нет.</string>
+    <string name="chat_error_room_full">В этой комнате уже двое.</string>
+    <string name="chat_error_room_expired">Срок действия комнаты истёк.</string>
+    <string name="chat_error_rate_limited">Слишком много попыток. Подождите немного.</string>
+    <string name="chat_error_network">Сеть недоступна.</string>
+    <string name="chat_error_handshake">Не удалось установить защищённое соединение.</string>
+    <string name="chat_error_unknown">Что-то пошло не так.</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_title">ルーム %1$s</string>
+    <string name="chat_idle">準備完了</string>
+    <string name="chat_connecting">接続中…</string>
+    <string name="chat_waiting_peer">相手の参加を待っています…</string>
+    <string name="chat_handshaking">安全な接続を確立しています…</string>
+    <string name="chat_ready">安全な接続が確立しました</string>
+    <string name="chat_closed">ルームは閉じられました</string>
+    <string name="chat_leave">退出してルームを削除</string>
+    <string name="chat_sas_label">安全コード %1$s</string>
+    <string name="chat_input_hint">メッセージ</string>
+    <string name="chat_send">送信</string>
+    <string name="chat_image_pick">画像</string>
+    <string name="chat_image_compressing">準備中…</string>
+    <string name="chat_image_description">暗号化された画像</string>
+    <string name="chat_attach">添付</string>
+    <string name="chat_take_photo">撮影</string>
+
+    <string name="chat_error_room_not_found">そのコードのルームはありません。</string>
+    <string name="chat_error_room_full">そのルームには既に 2 人います。</string>
+    <string name="chat_error_room_expired">ルームの有効期限が切れています。</string>
+    <string name="chat_error_rate_limited">試行が多すぎます。しばらくお待ちください。</string>
+    <string name="chat_error_network">ネットワークに接続できません。</string>
+    <string name="chat_error_handshake">安全な接続の確立に失敗しました。</string>
+    <string name="chat_error_unknown">問題が発生しました。</string>
+</resources>

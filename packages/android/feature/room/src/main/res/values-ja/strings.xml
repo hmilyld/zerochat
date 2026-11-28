@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">暗号化ルーム</string>
+    <string name="home_subtitle">ルームを作成して 8 桁のコードを相手に読み上げてください。記録は残りません。</string>
+    <string name="action_create_room">ルームを作成</string>
+    <string name="action_join_room">コードで参加</string>
+
+    <string name="create_title">相手の参加を待っています</string>
+    <string name="create_hint">このコードを読み上げてください。60 秒以内に参加がない場合、ルームは自動的に閉じます。</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">ルームを作成中…</string>
+    <string name="create_remaining">残り %1$d 秒</string>
+    <string name="create_code_a11y">ルームコード %1$s</string>
+
+    <string name="join_title">8 桁のコードを入力</string>
+    <string name="join_hint">相手にコードを読み上げてもらってください。</string>
+    <string name="join_code_label">ルームコード</string>
+    <string name="join_submit">参加する</string>
+
+    <string name="error_room_not_found">そのコードのルームはありません。</string>
+    <string name="error_room_full">そのルームには既に 2 人います。</string>
+    <string name="error_room_expired">ルームの有効期限が切れています。</string>
+    <string name="error_rate_limited">試行が多すぎます。しばらくお待ちください。</string>
+    <string name="error_network">ネットワークに接続できません。</string>
+    <string name="error_handshake">安全な接続の確立に失敗しました。</string>
+    <string name="error_unknown">問題が発生しました。</string>
+
+    <string name="action_back">戻る</string>
+    <string name="action_cancel">キャンセル</string>
+</resources>

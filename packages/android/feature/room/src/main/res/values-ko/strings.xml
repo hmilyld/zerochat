@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">암호화된 방</string>
+    <string name="home_subtitle">방을 만들고 8자리 코드를 상대에게 읽어 주세요. 아무것도 저장되지 않습니다.</string>
+    <string name="action_create_room">방 만들기</string>
+    <string name="action_join_room">코드로 참여</string>
+
+    <string name="create_title">상대를 기다리는 중</string>
+    <string name="create_hint">이 코드를 읽어 주세요. 60초 안에 아무도 참여하지 않으면 방이 자동으로 닫힙니다.</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">방을 만드는 중…</string>
+    <string name="create_remaining">%1$d초 남음</string>
+    <string name="create_code_a11y">방 코드 %1$s</string>
+
+    <string name="join_title">8자리 코드 입력</string>
+    <string name="join_hint">상대에게 코드를 읽어 달라고 하세요.</string>
+    <string name="join_code_label">방 코드</string>
+    <string name="join_submit">참여하기</string>
+
+    <string name="error_room_not_found">해당 코드의 방이 없습니다.</string>
+    <string name="error_room_full">그 방에는 이미 두 명이 있습니다.</string>
+    <string name="error_room_expired">방이 만료되었습니다.</string>
+    <string name="error_rate_limited">시도가 너무 많습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_network">네트워크를 사용할 수 없습니다.</string>
+    <string name="error_handshake">보안 연결 수립에 실패했습니다.</string>
+    <string name="error_unknown">문제가 발생했습니다.</string>
+
+    <string name="action_back">뒤로</string>
+    <string name="action_cancel">취소</string>
+</resources>

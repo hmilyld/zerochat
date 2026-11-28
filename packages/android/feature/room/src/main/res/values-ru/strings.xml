@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Зашифрованная комната</string>
+    <string name="home_subtitle">Создайте комнату и продиктуйте собеседнику 8-значный код. Ничего не сохраняется.</string>
+    <string name="action_create_room">Создать комнату</string>
+    <string name="action_join_room">Войти по коду</string>
+
+    <string name="create_title">Ожидание собеседника</string>
+    <string name="create_hint">Продиктуйте этот код. Если никто не войдёт за 60 секунд, комната закроется.</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">Создаём комнату…</string>
+    <string name="create_remaining">Осталось %1$d с</string>
+    <string name="create_code_a11y">Код комнаты %1$s</string>
+
+    <string name="join_title">Введите 8-значный код</string>
+    <string name="join_hint">Попросите собеседника продиктовать код.</string>
+    <string name="join_code_label">Код комнаты</string>
+    <string name="join_submit">Войти</string>
+
+    <string name="error_room_not_found">Комнаты с таким кодом нет.</string>
+    <string name="error_room_full">В этой комнате уже двое.</string>
+    <string name="error_room_expired">Срок действия комнаты истёк.</string>
+    <string name="error_rate_limited">Слишком много попыток. Подождите немного.</string>
+    <string name="error_network">Сеть недоступна.</string>
+    <string name="error_handshake">Не удалось установить защищённое соединение.</string>
+    <string name="error_unknown">Что-то пошло не так.</string>
+
+    <string name="action_back">Назад</string>
+    <string name="action_cancel">Отмена</string>
+</resources>
