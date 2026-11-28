@@ -65,6 +65,7 @@ class RoomRepository(
     private var handshakeStarted = false
     private var resumeToken: String? = null
     private var resumeAttempted = false
+    private var resumeAttempts = 0
     private var userLeft = false
 
     fun createRoom() {
@@ -73,6 +74,7 @@ class RoomRepository(
         resetSession()
         userLeft = false
         resumeAttempted = false
+        resumeAttempts = 0
         resumeToken = null
         _state.value = SessionState.Creating
         scope.launch {
@@ -102,6 +104,7 @@ class RoomRepository(
         resetSession()
         userLeft = false
         resumeAttempted = false
+        resumeAttempts = 0
         resumeToken = null
         _state.value = SessionState.Joining
         scope.launch {
@@ -131,10 +134,7 @@ class RoomRepository(
         val active = channel ?: return
         if (!active.isReady) return
 
-        val frame = runCatching { active.sealText(trimmed) }.getOrElse {
-            _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
-            return
-        }
+        val frame = sealOrNull { active.sealText(trimmed) } ?: return
         val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
         if (runCatching { transport.send(frame) }.isFailure) {
             _state.value = SessionState.Failed(FailureReason.NETWORK)
@@ -148,10 +148,7 @@ class RoomRepository(
         val active = channel ?: return
         if (!active.isReady) return
 
-        val frame = runCatching { active.sealImage(mime, width, height, bytes) }.getOrElse {
-            _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
-            return
-        }
+        val frame = sealOrNull { active.sealImage(mime, width, height, bytes) } ?: return
         val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
         if (runCatching { transport.send(frame) }.isFailure) {
             _state.value = SessionState.Failed(FailureReason.NETWORK)
@@ -175,10 +172,7 @@ class RoomRepository(
         val active = channel ?: return
         if (!active.isReady) return
 
-        val frame = runCatching { active.sealFile(name, mime, bytes) }.getOrElse {
-            _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
-            return
-        }
+        val frame = sealOrNull { active.sealFile(name, mime, bytes) } ?: return
         val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
         if (runCatching { transport.send(frame) }.isFailure) {
             _state.value = SessionState.Failed(FailureReason.NETWORK)
@@ -212,10 +206,17 @@ class RoomRepository(
         }
     }
 
-    fun dispose() {
-        collectJob?.cancel()
-        transport.close()
-        resetSession()
+    /**
+     * 内容超限（文本 > 32 KiB、图片/文件超出上限）只是这一条发不出去，
+     * 不该被当成握手失败而结束整个会话——UI 会就近提示。
+     */
+    private fun sealOrNull(block: () -> Frame): Frame? = try {
+        block()
+    } catch (e: IllegalArgumentException) {
+        null
+    } catch (e: Exception) {
+        _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
+        null
     }
 
     private fun listen(ticket: String) = connectWithRecovery { transport.connect(ticket) }
@@ -230,7 +231,6 @@ class RoomRepository(
         collectJob?.cancel()
         collectJob = scope.launch {
             var source = initial
-            var attempt = 0
 
             while (true) {
                 var failed = false
@@ -256,13 +256,13 @@ class RoomRepository(
                     return@launch
                 }
 
-                attempt += 1
-                if (attempt > MAX_RESUME_ATTEMPTS) {
+                resumeAttempts += 1
+                if (resumeAttempts > MAX_RESUME_ATTEMPTS) {
                     _state.value = SessionState.Closed
                     return@launch
                 }
 
-                delay(RESUME_BACKOFF_MS * attempt)
+                delay(RESUME_BACKOFF_MS * resumeAttempts)
                 _state.value = SessionState.Handshaking
                 source = { transport.connectResume(token) }
             }
@@ -270,6 +270,10 @@ class RoomRepository(
     }
 
     private fun onFrame(frame: Frame) {
+        // 收到任何一帧都说明连接是健康的：把重连预算还回去，
+        // 否则一次长会话里反复抖动会把 10 次额度用光。
+        resumeAttempts = 0
+
         when (frame.type) {
             FrameType.HELLO_OK -> onHelloOk(frame)
 

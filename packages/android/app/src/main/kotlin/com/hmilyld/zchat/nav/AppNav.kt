@@ -2,9 +2,6 @@ package com.hmilyld.zchat.nav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,7 +16,6 @@ import com.hmilyld.zchat.core.data.RoomRepository
 import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.core.data.SessionState
 import com.hmilyld.zchat.feature.chat.ChatScreen
-import com.hmilyld.zchat.feature.chat.LeaveRoomDialog
 import com.hmilyld.zchat.feature.room.CreateRoomScreen
 import com.hmilyld.zchat.feature.room.HomeScreen
 import com.hmilyld.zchat.feature.room.JoinRoomScreen
@@ -56,7 +52,6 @@ fun ZeroChatNav(
     }
 
     val backStack = rememberNavBackStack(HomeRoute)
-    var showLeaveConfirm by remember { mutableStateOf(false) }
 
     // 握手开始时进入房间页；这是状态驱动的导航，不是一次性事件。
     //
@@ -72,28 +67,11 @@ fun ZeroChatNav(
         }
     }
 
-    if (showLeaveConfirm) {
-        LeaveRoomDialog(
-            onConfirm = {
-                showLeaveConfirm = false
-                viewModel.leave()
-                while (backStack.size > 1) backStack.removeLastOrNull()
-            },
-            onDismiss = { showLeaveConfirm = false },
-        )
-    }
-
     NavDisplay(
         backStack = backStack,
-        onBack = {
-            // 在房间页按返回 = 想离开：先确认，避免误触把房间销毁；
-            // 绝不能只弹页面而不发 BYE——那样旧连接还占着座位，人就再也进不来了。
-            if (backStack.lastOrNull() is ChatRoute) {
-                showLeaveConfirm = true
-            } else if (backStack.size > 1) {
-                backStack.removeLastOrNull()
-            }
-        },
+        // 聊天页的返回由 ChatScreen 自己的 PredictiveBackHandler 接管，
+        // 这里只处理其余页面的正常回退。
+        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
         entryProvider = entryProvider {
             entry<HomeRoute> {
                 HomeScreen(
@@ -145,6 +123,7 @@ fun ZeroChatNav(
                     onSendImage = viewModel::sendImage,
                     onSendFile = viewModel::sendFile,
                     maxFileBytes = Zc1.MAX_FILE_BYTES - 4096,
+                    maxTextBytes = Zc1.MAX_TEXT_BYTES,
                     onLeave = {
                         viewModel.leave()
                         while (backStack.size > 1) backStack.removeLastOrNull()

@@ -39,7 +39,8 @@ sealed interface ImageResult {
  */
 object ImageCompressor {
 
-    private const val MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
+    // 留出明文头（mime + 宽高 + 长度字节）的余量，避免刚好卡在协议上限外。
+    private const val MAX_PAYLOAD_BYTES = 2 * 1024 * 1024 - 64
     private val DIMENSION_STEPS = intArrayOf(2048, 1600, 1200)
     private val QUALITY_STEPS = intArrayOf(85, 70, 50)
 

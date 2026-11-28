@@ -54,4 +54,5 @@
     <string name="chat_safety_body">Read these 6 digits to each other. If they match, nobody is in the middle. If not, leave.</string>
     <string name="chat_safety_ok">Got it</string>
     <string name="chat_system_safety">Safety code %1$s · compare out loud</string>
+    <string name="chat_text_too_long">That message is too long to encrypt.</string>
 </resources>

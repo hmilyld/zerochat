@@ -112,6 +112,16 @@ class RoomRepositoryLinkTest {
         val receivedImage = b.messages.value.last()
         assertEquals("image/webp", receivedImage.imageMime)
         assertTrue(picture.contentEquals(receivedImage.image))
+
+        // 超过 32 KiB 的文本只应该被丢掉，不能把会话打成 Failed。
+        val beforeOversize = a.messages.value.size
+        a.sendText("x".repeat(40_000))
+        repeat(2) { runCurrent() }
+        assertTrue(
+            "session must survive an oversized message, was ${a.state.value}",
+            a.state.value is SessionState.Ready,
+        )
+        assertEquals(beforeOversize, a.messages.value.size)
     }
 
     private fun helloOk(seat: Int, peerPresent: Boolean): Frame =

@@ -64,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -73,7 +72,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,6 +110,7 @@ fun ChatScreen(
     onSendImage: (ByteArray, String, Int, Int) -> Unit,
     onSendFile: (String, String, ByteArray) -> Unit,
     maxFileBytes: Int,
+    maxTextBytes: Int,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -282,7 +281,16 @@ fun ChatScreen(
                     },
                     onTakePhoto = launchCamera,
                     onPickFile = { document.launch(arrayOf("*/*")) },
-                    onSend = onSend,
+                    onSend = { text ->
+                        if (text.encodeToByteArray().size > maxTextBytes) {
+                            attachmentError = R.string.chat_text_too_long
+                            false
+                        } else {
+                            attachmentError = null
+                            onSend(text)
+                            true
+                        }
+                    },
                 )
             }
         }
@@ -669,7 +677,8 @@ private fun Composer(
     onPickGallery: () -> Unit,
     onTakePhoto: () -> Unit,
     onPickFile: () -> Unit,
-    onSend: (String) -> Unit,
+    /** 返回 true 表示已接受，输入框才清空。 */
+    onSend: (String) -> Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
@@ -761,8 +770,7 @@ private fun Composer(
                 Spacer(Modifier.width(Spacing.sm))
                 Button(
                     onClick = {
-                        onSend(draft)
-                        draft = ""
+                        if (onSend(draft)) draft = ""
                     },
                     enabled = ready,
                     shape = RoundedCornerShape(6.dp),

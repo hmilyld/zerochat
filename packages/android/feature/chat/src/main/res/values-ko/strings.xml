@@ -53,4 +53,5 @@
     <string name="chat_safety_body">이 6자리를 서로 읽어 주세요. 같으면 중간자가 없고, 다르면 즉시 나가세요.</string>
     <string name="chat_safety_ok">확인</string>
     <string name="chat_system_safety">안전 코드 %1$s · 소리 내어 확인</string>
+    <string name="chat_text_too_long">메시지가 너무 길어 암호화할 수 없습니다.</string>
 </resources>

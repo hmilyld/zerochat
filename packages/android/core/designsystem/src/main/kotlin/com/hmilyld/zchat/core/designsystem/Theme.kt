@@ -69,10 +69,8 @@ private val DarkColors = darkColorScheme(
 /** Material 3 没有 success / banner 这两个角色，但状态确实需要它们。 */
 @Immutable
 data class ZeroChatExtraColors(
+    /** 连接状态点。 */
     val success: Color,
-    val bannerContainer: Color,
-    val onBanner: Color,
-    val warning: Color,
     /** 聊天页底色：微信式浅灰，浅色下与白色气泡拉开层次。 */
     val chatBackground: Color,
     /** 对方气泡底色。 */
@@ -81,18 +79,12 @@ data class ZeroChatExtraColors(
 
 private val LightExtras = ZeroChatExtraColors(
     success = Color(0xFF0F7B4F),
-    bannerContainer = Color(0xFFEAF0FE),
-    onBanner = Color(0xFF1D4ED8),
-    warning = Color(0xFF9A5B00),
     chatBackground = Color(0xFFEDEDED),
     bubbleIncoming = Color(0xFFFFFFFF),
 )
 
 private val DarkExtras = ZeroChatExtraColors(
     success = Color(0xFF6FD79B),
-    bannerContainer = Color(0xFF1B2740),
-    onBanner = Color(0xFFA8C3FF),
-    warning = Color(0xFFFFB95C),
     chatBackground = Color(0xFF0E1014),
     bubbleIncoming = Color(0xFF1F2329),
 )

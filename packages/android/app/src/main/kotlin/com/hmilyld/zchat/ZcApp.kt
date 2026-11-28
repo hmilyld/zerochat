@@ -31,16 +31,13 @@ class AppContainer(context: Context) {
 
     private val baseUrl: String = BuildConfig.RELAY_BASE_URL
 
-    val gateway: RoomGateway = RelayApi(httpClient, baseUrl)
+    private val gateway: RoomGateway = RelayApi(httpClient, baseUrl)
 
-    val transport: RoomTransport = OkHttpRoomTransport(httpClient, baseUrl)
+    private val transport: RoomTransport = OkHttpRoomTransport(httpClient, baseUrl)
 
     val roomRepository: RoomRepository = RoomRepository(gateway, transport, appScope)
 
     val themeRepository: ThemeRepository = ThemeRepository(context.applicationContext)
-
-    @Suppress("unused")
-    private val contextRef = context.applicationContext
 }
 
 class ZcApp : Application() {

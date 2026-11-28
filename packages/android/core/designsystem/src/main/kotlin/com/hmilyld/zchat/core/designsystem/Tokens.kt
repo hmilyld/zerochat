@@ -24,13 +24,6 @@ object Touch {
     val min = 48.dp
 }
 
-/** 动效时长，配合 Material 的 emphasized 曲线使用。 */
-object Motion {
-    const val Quick = 120
-    const val Standard = 150
-    const val Sheet = 200
-}
-
 /**
  * 码点类文本。房间码 4+4、安全码 3+3，都用等宽字体和高字距，
  * 目的是"念得对、抄得准"，而不是视觉主角。

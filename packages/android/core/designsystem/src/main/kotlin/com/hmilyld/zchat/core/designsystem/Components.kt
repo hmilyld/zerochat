@@ -2,13 +2,10 @@ package com.hmilyld.zchat.core.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -37,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -163,61 +159,4 @@ fun StatusDot(
             .background(color)
             .semantics { contentDescription = description },
     )
-}
-
-/**
- * 一条内联提示（安全码、对方掉线等）。高度至少 32dp，不占整行视觉；
- * 点整条触发 [onClick]，右侧可选关闭。
- */
-@Composable
-fun InlineBanner(
-    text: String,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    onDismiss: (() -> Unit)? = null,
-    dismissDescription: String? = null,
-) {
-    val extras = LocalZeroChatColors.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(extras.bannerContainer)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .heightIn(min = 32.dp)
-            .padding(
-                start = Spacing.md,
-                end = if (onDismiss != null) Spacing.xs else Spacing.md,
-                top = Spacing.xs,
-                bottom = Spacing.xs,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = extras.onBanner,
-            modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Start,
-        )
-        if (onDismiss != null && dismissDescription != null) {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onDismiss)
-                    .semantics { contentDescription = dismissDescription },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "✕", style = MaterialTheme.typography.labelSmall, color = extras.onBanner)
-            }
-        } else if (onClick != null) {
-            Text(
-                text = "›",
-                style = MaterialTheme.typography.labelLarge,
-                color = extras.onBanner,
-                modifier = Modifier.padding(horizontal = Spacing.xs),
-            )
-        }
-    }
 }

@@ -26,21 +26,11 @@ internal object Bytes {
         return out
     }
 
-    fun bytesToLong(bytes: ByteArray, offset: Int = 0): Long {
-        var value = 0L
-        for (i in 0 until 8) {
-            value = (value shl 8) or (bytes[offset + i].toLong() and 0xFF)
-        }
-        return value
-    }
-
     fun u32ToLong(bytes: ByteArray): Long =
         ((bytes[0].toLong() and 0xFF) shl 24) or
             ((bytes[1].toLong() and 0xFF) shl 16) or
             ((bytes[2].toLong() and 0xFF) shl 8) or
             (bytes[3].toLong() and 0xFF)
-
-    fun u32ToInt(bytes: ByteArray): Int = u32ToLong(bytes).toInt()
 
     fun constantTimeEquals(a: ByteArray, b: ByteArray): Boolean = MessageDigest.isEqual(a, b)
 
