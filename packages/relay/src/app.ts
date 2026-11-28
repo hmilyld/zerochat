@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createReadStream, statSync } from 'node:fs';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer } from 'ws';
-import { RoomService } from './room-service.ts';
+import { DEFAULT_TIMINGS, RoomService, type RoomTimings } from './room-service.ts';
 import { SlidingWindowLimiter } from './ratelimit.ts';
 import { FrameType } from './protocol.ts';
 
@@ -11,6 +11,8 @@ export interface RelayOptions {
   trustProxy?: boolean;
   /** 仅测试用：覆盖三个限流阈值。 */
   limits?: { create?: number; join?: number; connect?: number };
+  /** 仅测试用：覆盖等待/宽限/ticket 等时限。 */
+  timings?: Partial<RoomTimings>;
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
@@ -24,7 +26,7 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 }
 
 export function createRelay(options: RelayOptions = {}) {
-  const rooms = new RoomService();
+  const rooms = new RoomService({ ...DEFAULT_TIMINGS, ...options.timings });
 
   const createLimiter = new SlidingWindowLimiter(options.limits?.create ?? 3, 60_000);
   const joinLimiter = new SlidingWindowLimiter(options.limits?.join ?? 10, 60_000);

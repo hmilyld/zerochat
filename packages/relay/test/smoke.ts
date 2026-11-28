@@ -33,6 +33,10 @@ class Peer {
     return peer;
   }
 
+  close(): void {
+    this.ws.close();
+  }
+
   send(type: number, payload?: Buffer): void {
     this.ws.send(Buffer.concat([Buffer.from([1, type]), payload ?? Buffer.alloc(0)]));
   }
@@ -64,6 +68,7 @@ const HELLO_OK = 0x02;
 const KEY_INIT = 0x10;
 const BYE = 0x40;
 const PEER_JOINED = 0x50;
+const PEER_LEFT = 0x51;
 const ROOM_CLOSED = 0x52;
 
 const relay = createRelay();
@@ -114,11 +119,22 @@ try {
   const relayed = await peerB.next(KEY_INIT);
   assert.deepEqual(relayed.payload, keyInit, 'payload must survive untouched');
 
+  // 5b) 掉线后用同一个码重新加入（回归：join 200 但 WS 401）
+  peerB.close();
+  await peerA.next(PEER_LEFT, 5_000);
+  const rejoin = await fetch(`${httpBase}/v1/rooms/${a.code}/join`, { method: 'POST' });
+  assert.equal(rejoin.status, 200, 'a dropped seat must be re-joinable with the code');
+  const again = (await rejoin.json()) as { ticket: string };
+  const peerB2 = await Peer.connect(`${wsBase}?ticket=${encodeURIComponent(again.ticket)}`);
+  peerB2.send(HELLO, Buffer.from([1, 1]));
+  const b2Hello = await peerB2.next(HELLO_OK);
+  assert.equal(b2Hello.payload[1], 1, 're-joined client sits in seat 1');
+
   // 6) BYE 立即销毁房间并通知双方
-  peerB.send(BYE);
+  peerB2.send(BYE);
   const closedForA = await peerA.next(ROOM_CLOSED);
   assert.equal(closedForA.payload[0], 0, 'destroyed by peer');
-  await peerB.next(ROOM_CLOSED);
+  await peerB2.next(ROOM_CLOSED);
 
   // 7) 房间已释放
   const health = (await (await fetch(`${httpBase}/v1/health`)).json()) as { rooms: number };
@@ -141,6 +157,24 @@ try {
     if (attempt.status === 429) rateLimited = true;
   }
   assert.ok(rateLimited, 'join attempts must be rate limited');
+
+  // 10) 未兑换的 ticket 过期后，座位要重新可用
+  const slow = createRelay({ timings: { ticketMs: 200 } });
+  await new Promise<void>((resolve) => slow.server.listen(0, '127.0.0.1', () => resolve()));
+  const slowPort = (slow.server.address() as AddressInfo).port;
+  const slowBase = `http://127.0.0.1:${slowPort}`;
+  try {
+    const created = (await (await fetch(`${slowBase}/v1/rooms`, { method: 'POST' })).json()) as { code: string };
+    const first = await fetch(`${slowBase}/v1/rooms/${created.code}/join`, { method: 'POST' });
+    assert.equal(first.status, 200);
+    const blocked = await fetch(`${slowBase}/v1/rooms/${created.code}/join`, { method: 'POST' });
+    assert.equal(blocked.status, 409, 'an unused ticket keeps the seat reserved');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const afterExpiry = await fetch(`${slowBase}/v1/rooms/${created.code}/join`, { method: 'POST' });
+    assert.equal(afterExpiry.status, 200, 'the seat must be free again after the ticket expires');
+  } finally {
+    await slow.close();
+  }
 
   console.log('[smoke] all relay checks passed');
 } finally {

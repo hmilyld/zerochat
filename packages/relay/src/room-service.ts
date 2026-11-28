@@ -16,14 +16,27 @@ import {
 export type Seat = 0 | 1;
 export type RoomState = 'WAITING' | 'ACTIVE' | 'DISCONNECTED' | 'DESTROYED';
 
-// 等待对方加入的窗口。默认 60 秒；自测时可用 WAITING_MS 放宽。
-const WAITING_MS = Number(process.env.WAITING_MS ?? 60_000);
-const IDLE_MS = 15 * 60_000;
-// 掉线宽限。显式 BYE 仍然立即销毁，这里只覆盖"切后台/断网"。
-const GRACE_MS = Number(process.env.GRACE_MS ?? 60_000);
-const TICKET_MS = 30_000;
-const RESUME_MS = GRACE_MS;
-const HELLO_TIMEOUT_MS = 5_000;
+export interface RoomTimings {
+  /** 等待对方加入的窗口。 */
+  waitingMs: number;
+  /** 掉线宽限；显式 BYE 仍然立即销毁。 */
+  graceMs: number;
+  /** ticket 与 resume 的有效期。 */
+  ticketMs: number;
+  /** 已配对后的空闲上限。 */
+  idleMs: number;
+  /** 连接后必须在此时间内发送 HELLO。 */
+  helloTimeoutMs: number;
+}
+
+export const DEFAULT_TIMINGS: RoomTimings = {
+  waitingMs: Number(process.env.WAITING_MS ?? 60_000),
+  graceMs: Number(process.env.GRACE_MS ?? 60_000),
+  ticketMs: Number(process.env.TICKET_MS ?? 30_000),
+  idleMs: 15 * 60_000,
+  helloTimeoutMs: 5_000,
+};
+
 const MAX_CODE_ATTEMPTS = 5;
 
 interface Room {
@@ -33,8 +46,8 @@ interface Room {
   expiresAt: number;
   state: RoomState;
   sockets: [WebSocket | null, WebSocket | null];
-  everAttached: [boolean, boolean];
-  pendingSeat: [boolean, boolean];
+  /** 该座位已签发但尚未兑换的 ticket 过期时间；0 表示空闲。 */
+  pendingUntil: [number, number];
   lastActivity: number;
   waitingTimer?: NodeJS.Timeout;
   idleTimer?: NodeJS.Timeout;
@@ -75,6 +88,8 @@ export type CreateResult = { code: string; roomId: string; ticket: string; expir
  * 3. 任何销毁路径都必须广播 ROOM_CLOSED 并关闭连接，避免半开。
  */
 export class RoomService {
+  constructor(private readonly timings: RoomTimings = DEFAULT_TIMINGS) {}
+
   private readonly rooms = new Map<string, Room>();
   private readonly byCode = new Map<string, string>();
   private readonly tickets = new Map<string, TicketRecord>();
@@ -102,11 +117,10 @@ export class RoomService {
       roomId,
       code,
       createdAt: now,
-      expiresAt: now + WAITING_MS,
+      expiresAt: now + this.timings.waitingMs,
       state: 'WAITING',
       sockets: [null, null],
-      everAttached: [false, false],
-      pendingSeat: [false, false],
+      pendingUntil: [0, 0],
       lastActivity: now,
       graceTimers: [null, null],
     };
@@ -115,7 +129,7 @@ export class RoomService {
     this.byCode.set(code, roomId);
     room.waitingTimer = setTimeout(
       () => this.destroy(room, CloseReason.WAITING_TIMEOUT),
-      WAITING_MS,
+      this.timings.waitingMs,
     );
     room.waitingTimer.unref();
 
@@ -129,9 +143,9 @@ export class RoomService {
     const room = this.rooms.get(roomId);
     if (!room || room.state === 'DESTROYED') return { ok: false, error: 'ROOM_NOT_FOUND' };
 
-    // 座位 1 只有在"确实连着"或"刚发了票还没用"时才算占用。
+    // 座位 1 只有在"确实连着"或"票还在有效期内"时才算占用。
     // 掉线后允许用同一个码重新加入——否则误触返回的人就再也进不来了。
-    const seatOneBusy = room.sockets[1] !== null || room.pendingSeat[1];
+    const seatOneBusy = room.sockets[1] !== null || room.pendingUntil[1] > Date.now();
     if (seatOneBusy) return { ok: false, error: 'ROOM_FULL' };
 
     if (Date.now() > room.expiresAt && room.state === 'WAITING') {
@@ -157,8 +171,10 @@ export class RoomService {
     const room = this.rooms.get(record.roomId);
     if (!room || room.state === 'DESTROYED') return null;
 
-    room.pendingSeat[record.seat] = false;
-    if (room.sockets[record.seat] || room.everAttached[record.seat]) return null;
+    room.pendingUntil[record.seat] = 0;
+    // 只要座位当前没有连接就可以兑换。重新用码加入依赖这一点：
+    // 之前用 everAttached 拦截，导致 join 返回 200 但 WS 升级被 401 拒绝。
+    if (room.sockets[record.seat]) return null;
     return { room, seat: record.seat };
   }
 
@@ -179,22 +195,30 @@ export class RoomService {
   attach(ws: WebSocket, room: Room, seat: Seat, resumed = false): void {
     console.log(`[relay] ws open room=${room.roomId.slice(0, 6)} seat=${seat} resumed=${resumed}`);
     room.sockets[seat] = ws;
-    room.everAttached[seat] = true;
 
     const context: Context = { roomId: room.roomId, seat, helloDone: false };
     context.helloTimer = setTimeout(() => {
       this.send(ws, errorFrame(ErrorCode.PROTOCOL));
       ws.close(1008, 'hello timeout');
-    }, HELLO_TIMEOUT_MS);
+    }, this.timings.helloTimeoutMs);
     context.helloTimer.unref();
     this.contexts.set(ws, context);
 
     if (resumed) {
       this.clearGrace(room, seat);
-      if (room.state === 'DISCONNECTED') room.state = 'ACTIVE';
       this.send(ws, sessionReset());
       const other = room.sockets[1 - seat];
       if (other) this.send(other, sessionReset());
+    }
+
+    // 两个座位都在，房间就该是 ACTIVE——无论是 resume 还是用码重新加入。
+    if (room.sockets[0] && room.sockets[1] && room.state !== 'ACTIVE') {
+      room.state = 'ACTIVE';
+      if (room.waitingTimer) {
+        clearTimeout(room.waitingTimer);
+        room.waitingTimer = undefined;
+      }
+      this.touch(room);
     }
   }
 
@@ -294,7 +318,7 @@ export class RoomService {
     this.clearGrace(room, context.seat);
     const timer = setTimeout(() => {
       if (!room.sockets[context.seat]) this.destroy(room, CloseReason.EXPIRED);
-    }, GRACE_MS);
+    }, this.timings.graceMs);
     timer.unref();
     room.graceTimers[context.seat] = timer;
   }
@@ -311,8 +335,9 @@ export class RoomService {
 
   private issueTicket(room: Room, seat: Seat): string {
     const token = randomBytes(32).toString('base64url');
-    this.tickets.set(token, { roomId: room.roomId, seat, expiresAt: Date.now() + TICKET_MS });
-    room.pendingSeat[seat] = true;
+    const expiresAt = Date.now() + this.timings.ticketMs;
+    this.tickets.set(token, { roomId: room.roomId, seat, expiresAt });
+    room.pendingUntil[seat] = expiresAt;
     return token;
   }
 
@@ -321,7 +346,8 @@ export class RoomService {
     this.resumes.set(token.toString('base64url'), {
       roomId: room.roomId,
       seat,
-      expiresAt: Date.now() + RESUME_MS,
+      // resume 要在整个宽限期内可用：切后台几分钟再回来也能接上。
+      expiresAt: Date.now() + this.timings.graceMs,
     });
     return token;
   }
@@ -329,7 +355,7 @@ export class RoomService {
   private touch(room: Room): void {
     room.lastActivity = Date.now();
     if (room.idleTimer) clearTimeout(room.idleTimer);
-    room.idleTimer = setTimeout(() => this.destroy(room, CloseReason.EXPIRED), IDLE_MS);
+    room.idleTimer = setTimeout(() => this.destroy(room, CloseReason.EXPIRED), this.timings.idleMs);
     room.idleTimer.unref();
   }
 
