@@ -54,9 +54,16 @@ fun ZeroChatNav(repository: RoomRepository) {
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
     // 握手开始时进入房间页；这是状态驱动的导航，不是一次性事件。
+    //
+    // 用"替换"而不是"压栈"：输码页 / 等待页在进房后不该再出现在返回栈里，
+    // 否则退出时会把中间那一页闪出来，而且系统返回也会回到一个已经无效的表单。
     LaunchedEffect(state) {
         if (state is SessionState.Handshaking && backStack.lastOrNull() !is ChatRoute) {
-            backStack.add(ChatRoute(code = code.orEmpty()))
+            val target = ChatRoute(code = code.orEmpty())
+            when (backStack.lastOrNull()) {
+                is JoinRoomRoute, is CreateRoomRoute -> backStack[backStack.lastIndex] = target
+                else -> backStack.add(target)
+            }
         }
     }
 
