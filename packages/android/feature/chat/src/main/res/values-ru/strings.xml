@@ -52,4 +52,5 @@
     <string name="chat_safety_title">Код безопасности</string>
     <string name="chat_safety_body">Продиктуйте друг другу эти 6 цифр. Совпали — посредника нет. Не совпали — выходите.</string>
     <string name="chat_safety_ok">Понятно</string>
+    <string name="chat_system_safety">Код безопасности %1$s · сверьте вслух</string>
 </resources>

@@ -52,4 +52,5 @@
     <string name="chat_safety_title">安全コード</string>
     <string name="chat_safety_body">この 6 桁をお互いに読み上げてください。一致すれば中間者はいません。違えば退出してください。</string>
     <string name="chat_safety_ok">わかりました</string>
+    <string name="chat_system_safety">安全コード %1$s · 声に出して照合</string>
 </resources>

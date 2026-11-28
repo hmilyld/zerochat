@@ -52,4 +52,5 @@
     <string name="chat_safety_title">안전 코드</string>
     <string name="chat_safety_body">이 6자리를 서로 읽어 주세요. 같으면 중간자가 없고, 다르면 즉시 나가세요.</string>
     <string name="chat_safety_ok">확인</string>
+    <string name="chat_system_safety">안전 코드 %1$s · 소리 내어 확인</string>
 </resources>

@@ -53,4 +53,5 @@
     <string name="chat_safety_title">安全码</string>
     <string name="chat_safety_body">把这 6 位数字念给对方，两边一致说明没有中间人；不一致请立即退出。</string>
     <string name="chat_safety_ok">知道了</string>
+    <string name="chat_system_safety">安全码 %1$s · 与对方口头核对</string>
 </resources>
