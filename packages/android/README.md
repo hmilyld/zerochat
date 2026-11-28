@@ -68,7 +68,9 @@ node ../../docs/vectors/generate.mjs
 
 **M3 完成**：`SecureChannel` 实现完整握手与双向确认，仓库层用计数器 nonce 收发文本，聊天页有消息列表、输入框与安全码展示。
 
-未实现（按 `docs/ANDROID-PLAN.md` 推进）：图片收发、`SESSION_RESET` 自动重握手、M4 体验无障碍、M5 测试与发布。
+**M4 进行中**：图片收发、断线 resume 与 `SESSION_RESET` 重握手、`FLAG_SECURE`、release 禁明文均已完成。
+
+未实现：ja/ko/ru 三语、TalkBack 实测、相机拍摄、Baseline Profile、M5 签名与发布。
 
 ## 注意
 
