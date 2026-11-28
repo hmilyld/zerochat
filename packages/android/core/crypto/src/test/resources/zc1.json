@@ -1,0 +1,41 @@
+{
+  "protocol": "ZC/1",
+  "generatedBy": "docs/vectors/generate.mjs (node:crypto)",
+  "note": "Kotlin 端必须逐项复算一致；任何改动都要同时更新 docs/PROTOCOL.md",
+  "keyPairs": [
+    {
+      "privateKey": "205ca3c18f28d61ea3bff90aab2565b73b969acfaa362aeb327a984eb99fc766",
+      "publicKey": "3a4f2f837a186b98ab92c4fe311eaadee5962b52fb00b5bb699d346698d0af02"
+    },
+    {
+      "privateKey": "8052c0676fa72fcc0150196dd836231f2ebe602473fb315466d7e8f795689d59",
+      "publicKey": "24cedf49356db2811cb4ff10625e3445bced72c7e37ea2936e10967558834050"
+    }
+  ],
+  "roomId": "27dae8cd1dcc7ffa927fc640f222547c",
+  "transcript": "5a432f310027dae8cd1dcc7ffa927fc640f222547c3a4f2f837a186b98ab92c4fe311eaadee5962b52fb00b5bb699d346698d0af0224cedf49356db2811cb4ff10625e3445bced72c7e37ea2936e10967558834050",
+  "salt": "ca1533d46851173b158e2be76e1132c77cfabec4f24ba5703daac7912934d551",
+  "sharedSecret": "3078083ccd66ba3392ed7b21b6de837aedce9abd3a62781726167124b2411b15",
+  "prk": "b440289f7cc897bad28745bea9adf6e813e669137af911e68570daa6bf3eef3a",
+  "kA2B": "66069104e4d5b526c1ee3a668fd5e3b2d61fca18c1ae4eb2d79dbb3ca88c77c2",
+  "kB2A": "dd8c56d75d4b016e2ef4477b99f9dd1507959cd65c8103bed5c3178b7a419463",
+  "confirmKeyA": "9dbcdd3a9675510b4c4ca3167eb9580f5cbb230a0930d2a8db8bd9ecb6057821",
+  "confirmKeyB": "e16f838d118e3468f00c422031e49ad1052ed6ecf6f264bbdbfa781e51f6c053",
+  "sasValue": 941744,
+  "sas": "941744",
+  "confirmA": "fb5ab63caf5f2e72f61f75e6aff6b516d41681ef5d30256d96aedd5de33ce881",
+  "confirmB": "9c0f45d6e828506ae270f711be971fbe092ad5a59ab9713cc4980455b65e8015",
+  "text": {
+    "plaintext": "hello 零聊",
+    "seq": 0,
+    "ciphertext": "3b59a785451dd51e66773bb38eaad086d4db085451a67fa63859031c"
+  },
+  "image": {
+    "mime": "image/webp",
+    "width": 64,
+    "height": 48,
+    "bytes": "89504e470d0a1a0a0000000d49484452",
+    "seq": 1,
+    "ciphertext": "2d41cd0e9455d03a25e4cdb08fe59c85414c8496e9d619dd0c50a816c51791b38b43edb4e534e8065ba3142583c366"
+  }
+}
