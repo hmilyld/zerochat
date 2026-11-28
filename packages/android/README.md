@@ -70,7 +70,7 @@ node ../../docs/vectors/generate.mjs
 
 **M4 进行中**：图片收发、断线 resume 与 `SESSION_RESET` 重握手、`FLAG_SECURE`、release 禁明文均已完成。
 
-5 种语言、相机拍摄与无障碍改写已完成。**尚需真机/模拟器**：TalkBack 走查与 Baseline Profile 生成。下一步 M5：签名、AAB、Play 内测轨道。
+5 种语言、相机拍摄与无障碍改写已完成。**尚需真机/模拟器**：TalkBack 走查与 Baseline Profile 生成。签名已完成（见下节）。下一步 M5：单测补齐与自签名 APK 的发布流程。
 
 ## 注意
 
@@ -87,3 +87,29 @@ ln -sfn ~/.gradle/wrapper /tmp/guh-noproxy/wrapper
 GRADLE_USER_HOME=/tmp/guh-noproxy ./gradlew :app:assembleDebug
 ```
 
+"
+
+## 发布（自签名，不上架商店）
+
+签名配置从本地 `keystore.properties` 读取，**密钥与口令都不入库**（`.gitignore` 已覆盖）：
+
+- `release.keystore` — 4096-bit RSA，有效期 10000 天，alias `zchat`
+- `keystore.properties` — `storeFile / storePassword / keyAlias / keyPassword`
+
+> **这两个文件必须离线备份。** 丢失后无法覆盖安装已分发的 App，用户只能卸载重装（签名不同系统会拒绝升级）。
+
+```bash
+# 发布包（R8 已开启，约 2 MB）
+./gradlew :app:assembleRelease
+ls app/build/outputs/apk/release/app-release.apk
+
+# 校验签名
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+- 安装：`adb install -r app-release.apk`，或直接把 APK 发给用户侧载
+- 升级：`versionCode` 必须严格递增（当前为 1），签名保持一致
+- **release 禁止明文**，构建时必须指向真实 relay：
+  `./gradlew :app:assembleRelease -PzchatRelayBaseUrl=https://<your-host>`
+  否则装上去连不上任何服务（这是刻意的，不是 bug）

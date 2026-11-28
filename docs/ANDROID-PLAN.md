@@ -107,7 +107,7 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 | **M2** 网络与房间 | 帧编解码 + Retrofit（3 端点）+ ticket + `RoomRepository` + 创建/倒计时/输码/加入/全部错误态 | 2 人可进、第 3 人被拒且文案准确、60s 过期、429 有倒计时 | relay R1/R2（或 mock） | 3d |
 | **M3** 握手与聊天 | X25519 握手 + 双向确认 + SAS 展示 + 文本/图片/typing + 重连宽限 + 退出销毁 | 断网 60s 内可恢复并重新握手；seq 错乱会断开；图片不超帧上限；SAS 双端一致 | M1 + M2 + relay R2 | 4d |
 | **M4** 体验与无障碍 | 暗色/字体缩放/RTL/edge-to-edge/48dp/WindowSizeClass/FLAG_SECURE/空态与错误插画 | TalkBack 可独立完成"创建→进房→发消息→退出" | M3 | 2d |
-| **M5** 测试与发布 | repository/ViewModel 单测 + 关键路径 UI 测试 + 签名配置（keystore 不入库）+ Play 内测轨道 | 一条命令跑全测；内测轨道可下载安装 | M0–M4 | 2d |
+| **M5** 测试与发布 | repository/ViewModel 单测 + 关键路径 UI 测试 + 本地签名配置（keystore 不入库）+ **自签名 APK 分发** | 一条命令跑全测；已签名 APK 可覆盖安装 | M0–M4 | 2d |
 
 合计 **14.5 人日**客户端；relay 4~5 人日（并行）。日历时间约 **3 周**。
 
@@ -156,7 +156,7 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 | 性能 | 遵守 | R8 full mode、Baseline Profile、Coil 按尺寸加载、LazyColumn 带 key |
 | 无障碍 | 遵守 | 48dp、对比度、contentDescription、字体缩放、RTL、不锁方向 |
 | 测试 | 遵守 | 见 §6 |
-| 构建发布 | 遵守 | Gradle KTS + version catalog；签名从环境变量/本地文件读取，不入库；AAB + 内测轨道 |
+| 构建发布 | 遵守 | Gradle KTS + version catalog；签名从本地 `keystore.properties` 读取，密钥不入库；**自签名 APK**（不上架商店，故无 AAB/轨道要求） |
 
 ---
 
@@ -167,7 +167,7 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 | 1 | 包名 | **已确认：`com.hmilyld.zchat`** | M0 之后改成本高（清单/签名/深链全要动） |
 | 2 | 仓库位置 | **已确认：`packages/android`（单仓，Web 不动）** | 零部署改动；见 §11 |
 | 3 | SAS 展示方式 | 标题栏常驻 + 首次进房提示一次，**非阻塞** | 阻塞会显著伤 UX；不展示则失去唯一纵深防御 |
-| 4 | 签名密钥归属 | 你持有 upload key，keystore 与 `keystore.properties` 均不入库 | Play App Signing 后仍需要 upload key |
+| 4 | 签名密钥归属 | **已确认：本地自签名，不上架商店**。`packages/android/release.keystore` 与 `keystore.properties` 已生成并 gitignore，需离线备份 | 丢失即无法覆盖升级已装应用 |
 | 5 | relay 由谁实现 | 我按 `docs/BACKEND-CHANGES.md` 写，或你交给后端同事 | 决定 R0–R4 是否排进同一里程碑 |
 
 ---
