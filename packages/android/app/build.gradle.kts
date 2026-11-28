@@ -25,7 +25,7 @@ android {
         versionCode = 20
         versionName = "0.5.0"
 
-        // 本地默认指向模拟器宿主机；用 -PzchatRelayBaseUrl=... 覆盖。
+        // 地址是编译期写死的：debug 默认指向模拟器宿主机，release 必须显式传入且为 https。
         val relayBaseUrl = providers.gradleProperty("zchatRelayBaseUrl").orNull
             ?: "http://10.0.2.2:3002"
         buildConfigField("String", "RELAY_BASE_URL", "\"$relayBaseUrl\"")
@@ -44,6 +44,18 @@ android {
 
     buildTypes {
         release {
+            // release 包里的地址是最终地址，写错了就等于发一个连不上服务器的包。
+            // 构建时直接拦下来，而不是等用户装上去发现"网络不可用"。
+            if (gradle.startParameter.taskNames.any { it.contains("Release") }) {
+                val url = providers.gradleProperty("zchatRelayBaseUrl").orNull
+                require(!url.isNullOrBlank()) {
+                    "release 构建必须指定 -PzchatRelayBaseUrl=https://<host>（当前会回退到模拟器地址）"
+                }
+                require(url!!.startsWith("https://")) {
+                    "release 的 relay 地址必须是 https://，当前为 $url（release 禁止明文）"
+                }
+                buildConfigField("String", "RELAY_BASE_URL", "\"$url\"")
+            }
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

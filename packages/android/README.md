@@ -110,6 +110,12 @@ ls app/build/outputs/apk/release/app-release.apk
 
 - 安装：`adb install -r app-release.apk`，或直接把 APK 发给用户侧载
 - 升级：`versionCode` 必须严格递增（当前为 1），签名保持一致
-- **release 禁止明文**，构建时必须指向真实 relay：
-  `./gradlew :app:assembleRelease -PzchatRelayBaseUrl=https://<your-host>`
-  否则装上去连不上任何服务（这是刻意的，不是 bug）
+- **release 禁止明文**，且构建期强制校验 relay 地址：
+
+  ```bash
+  ./gradlew :app:assembleRelease -PzchatRelayBaseUrl=https://<your-host>
+  ```
+
+  不传、或传非 `https://` 的地址，构建会直接失败并给出原因——避免发出去一个
+  "装得上但连不上"的包。地址是编译期常量：**换域名就要重新打包**。
+  debug 包首页底部会显示当前地址；release 不显示。
