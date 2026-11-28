@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_title">暗号化ルーム</string>
-    <string name="home_subtitle">ルームを作成して 8 桁のコードを相手に読み上げてください。記録は残りません。</string>
+    <string name="home_subtitle">登録不要 · 退出すると削除</string>
     <string name="action_create_room">ルームを作成</string>
-    <string name="action_join_room">コードで参加</string>
+    <string name="action_join_room">ルームコードを入力</string>
 
     <string name="create_title">相手の参加を待っています</string>
-    <string name="create_hint">このコードを読み上げてください。60 秒以内に参加がない場合、ルームは自動的に閉じます。</string>
+    <string name="create_hint">相手が入力するとルームが開きます</string>
     <string name="create_code_placeholder">--------</string>
     <string name="create_creating">ルームを作成中…</string>
     <string name="create_remaining">残り %1$d 秒</string>
     <string name="create_code_a11y">ルームコード %1$s</string>
 
-    <string name="join_title">8 桁のコードを入力</string>
-    <string name="join_hint">相手にコードを読み上げてもらってください。</string>
+    <string name="join_title">ルームに参加</string>
+    <string name="join_hint">数字は相手が口頭で伝えます</string>
     <string name="join_code_label">ルームコード</string>
-    <string name="join_submit">参加する</string>
+    <string name="join_submit">参加</string>
 
     <string name="error_room_not_found">そのコードのルームはありません。</string>
     <string name="error_room_full">そのルームには既に 2 人います。</string>
@@ -27,4 +27,11 @@
 
     <string name="action_back">戻る</string>
     <string name="action_cancel">キャンセル</string>
+    <string name="home_headline">プライベートな会話を始める</string>
+    <string name="home_footnote">エンドツーエンド暗号化 · 記録なし · 連絡先を送信しません</string>
+    <string name="create_label">この数字を相手に読み上げてください</string>
+    <string name="create_copy">数字をコピー</string>
+    <string name="create_copied">コピーしました</string>
+    <string name="join_label">相手の 8 桁の数字を入力</string>
+    <string name="join_joining">参加中…</string>
 </resources>

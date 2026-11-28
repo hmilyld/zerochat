@@ -1,18 +1,31 @@
 package com.hmilyld.zchat.feature.room
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,20 +35,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hmilyld.zchat.core.data.FailureReason
 import com.hmilyld.zchat.core.data.SessionState
+import com.hmilyld.zchat.core.designsystem.CodeText
+import com.hmilyld.zchat.core.designsystem.SegmentedCodeInput
+import com.hmilyld.zchat.core.designsystem.Spacing
+import com.hmilyld.zchat.core.designsystem.Touch
+import com.hmilyld.zchat.core.designsystem.formatRoomCode
 import kotlinx.coroutines.delay
 
 @Composable
@@ -43,111 +59,221 @@ fun HomeScreen(
     onCreate: () -> Unit,
     onJoin: () -> Unit,
     modifier: Modifier = Modifier,
+    debugInfo: String? = null,
 ) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = Spacing.xl),
         ) {
+            Spacer(Modifier.height(Spacing.sm))
+            Wordmark()
+
+            Spacer(Modifier.weight(1f))
+
             Text(
-                text = stringResource(R.string.home_title),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
+                text = stringResource(R.string.home_headline),
+                style = MaterialTheme.typography.titleLarge,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Spacing.xs + 2.dp))
             Text(
                 text = stringResource(R.string.home_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(40.dp))
-            Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_create_room))
+            Spacer(Modifier.height(Spacing.xl))
+
+            Button(
+                onClick = onCreate,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Touch.min),
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(
+                    text = stringResource(R.string.action_create_room),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = onJoin, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_join_room))
+            Spacer(Modifier.height(Spacing.xs))
+            TextButton(
+                onClick = onJoin,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_join_room),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
+
+            Spacer(Modifier.weight(1f))
+
+            Text(
+                text = stringResource(R.string.home_footnote),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (debugInfo != null) {
+                Spacer(Modifier.height(Spacing.sm))
+                Text(
+                    text = debugInfo,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.height(Spacing.md))
         }
     }
 }
 
-/**
- * 等待页。倒计时只用于展示，房间何时销毁由服务端的 `ROOM_CLOSED` 决定。
- */
+@Composable
+private fun Wordmark() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "Z",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
+        Spacer(Modifier.width(Spacing.sm))
+        Text(
+            text = "ZeroChat",
+            style = MaterialTheme.typography.titleSmall,
+        )
+    }
+}
+
 @Composable
 fun CreateRoomScreen(
     state: SessionState,
     code: String?,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    debugDetail: String? = null,
 ) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1_500)
+            copied = false
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = Spacing.xl),
         ) {
+            ScreenBar(
+                title = stringResource(R.string.create_title),
+                onBack = onCancel,
+                backIcon = Icons.Filled.Close,
+                backDescription = stringResource(R.string.action_cancel),
+            )
+
             when (state) {
-                is SessionState.Failed -> ErrorBlock(state.reason)
-                SessionState.Creating -> {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(16.dp))
-                    Text(stringResource(R.string.create_creating))
+                is SessionState.Failed -> {
+                    Spacer(Modifier.weight(1f))
+                    FailureBlock(state.reason, debugDetail)
+                    Spacer(Modifier.weight(1f))
                 }
+
+                SessionState.Creating -> {
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = stringResource(R.string.create_creating),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.weight(1f))
+                }
+
                 else -> {
                     val expiresAt = (state as? SessionState.WaitingForPeer)?.expiresAtEpochMillis ?: 0L
                     val remaining = rememberRemainingSeconds(expiresAt)
+                    val total = remember(expiresAt) {
+                        secondsUntil(expiresAt).coerceAtLeast(1L)
+                    }
+                    val fraction = (remaining.toFloat() / total).coerceIn(0f, 1f)
+
+                    Spacer(Modifier.weight(1f))
 
                     Text(
-                        text = stringResource(R.string.create_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(24.dp))
-                    // 屏幕阅读器按位朗读，避免把 "48213907" 读成一个整数。
-                    val spokenCode = stringResource(
-                        R.string.create_code_a11y,
-                        code?.toCharArray()?.joinToString(" ") ?: "",
-                    )
-                    Text(
-                        text = code ?: stringResource(R.string.create_code_placeholder),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 40.sp,
-                        letterSpacing = 6.sp,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clearAndSetSemantics {
-                            contentDescription = spokenCode
-                        },
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.create_remaining, remaining),
+                        text = stringResource(R.string.create_label),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(Spacing.md))
+                    CodeText(text = formatRoomCode(code))
+                    Spacer(Modifier.height(Spacing.sm))
                     Text(
                         text = stringResource(R.string.create_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
                     )
+                    Spacer(Modifier.height(Spacing.lg))
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    )
+                    Spacer(Modifier.height(Spacing.sm))
+                    Text(
+                        text = stringResource(R.string.create_remaining, remaining),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+
+                    Spacer(Modifier.weight(1f))
+
+                    TextButton(
+                        onClick = {
+                            val digits = code.orEmpty().filter(Char::isDigit)
+                            if (digits.isNotEmpty()) {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("room code", digits))
+                                copied = true
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(if (copied) R.string.create_copied else R.string.create_copy),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(32.dp))
-            TextButton(onClick = onCancel) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            Spacer(Modifier.height(Spacing.md))
         }
     }
 }
@@ -158,86 +284,143 @@ fun JoinRoomScreen(
     onSubmit: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    debugDetail: String? = null,
 ) {
-    var input by rememberSaveable { mutableStateOf("") }
+    var input by remember { mutableStateOf("") }
     val joining = state is SessionState.Joining
+    val canSubmit = input.length == CODE_LENGTH && !joining
 
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = Spacing.lg),
         ) {
-            Text(
-                text = stringResource(R.string.join_title),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
+            ScreenBar(
+                title = stringResource(R.string.join_title),
+                onBack = onBack,
+                backIcon = Icons.AutoMirrored.Filled.ArrowBack,
+                backDescription = stringResource(R.string.action_back),
             )
-            Spacer(Modifier.height(8.dp))
+
+            Spacer(Modifier.weight(1f))
+
+            Text(
+                text = stringResource(R.string.join_label),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Spacer(Modifier.height(Spacing.lg))
+            SegmentedCodeInput(
+                value = input,
+                onValueChange = { input = it },
+                enabled = !joining,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(Spacing.sm))
             Text(
                 text = stringResource(R.string.join_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(24.dp))
-
-            OutlinedTextField(
-                value = input,
-                onValueChange = { value ->
-                    input = value.filter { it.isDigit() }.take(CODE_LENGTH)
-                },
-                label = { Text(stringResource(R.string.join_code_label)) },
-                singleLine = true,
-                enabled = !joining,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
             )
 
             if (state is SessionState.Failed) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing.sm))
                 Text(
                     text = stringResource(failureText(state.reason)),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
+                )
+                if (debugDetail != null) {
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(
+                        text = debugDetail,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(Spacing.xl))
+            Button(
+                onClick = { onSubmit(input) },
+                enabled = canSubmit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Touch.min),
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(
+                    text = stringResource(if (joining) R.string.join_joining else R.string.join_submit),
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
 
-            Spacer(Modifier.height(20.dp))
-            Button(
-                onClick = { onSubmit(input) },
-                enabled = input.length == CODE_LENGTH && !joining,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (joining) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.height(18.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Text(stringResource(R.string.join_submit))
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = onBack) {
-                Text(stringResource(R.string.action_back))
-            }
+            Spacer(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun ErrorBlock(reason: FailureReason) {
-    Text(
-        text = stringResource(failureText(reason)),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.error,
-        textAlign = TextAlign.Center,
-    )
+private fun ScreenBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    backIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    backDescription: String,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Touch.min),
+    ) {
+        if (onBack != null) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(Touch.min),
+            ) {
+                Icon(
+                    imageVector = backIcon,
+                    contentDescription = backDescription,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.Center),
+        )
+    }
+}
+
+@Composable
+private fun FailureBlock(reason: FailureReason, debugDetail: String?) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(
+            text = stringResource(failureText(reason)),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+        )
+        if (debugDetail != null) {
+            Text(
+                text = debugDetail,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
 }
 
 internal fun failureText(reason: FailureReason): Int = when (reason) {

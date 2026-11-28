@@ -14,6 +14,8 @@
     <string name="chat_image_pick">画像</string>
     <string name="chat_image_compressing">準備中…</string>
     <string name="chat_image_description">暗号化された画像</string>
+    <string name="chat_image_failed">この画像を処理できませんでした。別の画像をお試しください。</string>
+    <string name="chat_image_too_large">画像が大きすぎて暗号化できません。</string>
     <string name="chat_attach">添付</string>
     <string name="chat_take_photo">撮影</string>
 
@@ -24,4 +26,30 @@
     <string name="chat_error_network">ネットワークに接続できません。</string>
     <string name="chat_error_handshake">安全な接続の確立に失敗しました。</string>
     <string name="chat_error_unknown">問題が発生しました。</string>
+    <string name="chat_file_pick">ファイル</string>
+    <string name="chat_file_failed">このファイルを読み取れませんでした。</string>
+    <string name="chat_file_too_large">ファイルは 10 MB まで</string>
+    <string name="chat_file_fallback_name">ファイル</string>
+    <string name="chat_file_size">%1$d KB</string>
+    <string name="chat_read">既読</string>
+    <string name="chat_close">閉じる</string>
+    <string name="chat_leave_title">ルームを退出しますか？</string>
+    <string name="chat_leave_message">ルームはすぐに削除され、どちらも戻れません。</string>
+    <string name="chat_leave_confirm">退出</string>
+    <string name="chat_leave_cancel">続ける</string>
+    <string name="chat_menu_more">その他</string>
+    <string name="chat_menu_safety">安全コード</string>
+    <string name="chat_menu_copy">ルームコードをコピー</string>
+    <string name="chat_menu_leave">退出して削除</string>
+    <string name="chat_banner_safety">安全コード %1$s · 相手と照合</string>
+    <string name="chat_banner_dismiss">閉じる</string>
+    <string name="chat_status_failed">接続が切れました</string>
+    <string name="chat_peer_left">相手が一時的に離れました。再接続を待っています</string>
+    <string name="chat_empty">ルームは空です。最初のメッセージを送りましょう</string>
+    <string name="chat_closed_title">ルームは閉じられました</string>
+    <string name="chat_closed_body">相手が退出したか、期限が切れました。</string>
+    <string name="chat_back_home">ホームへ戻る</string>
+    <string name="chat_safety_title">安全コード</string>
+    <string name="chat_safety_body">この 6 桁をお互いに読み上げてください。一致すれば中間者はいません。違えば退出してください。</string>
+    <string name="chat_safety_ok">わかりました</string>
 </resources>

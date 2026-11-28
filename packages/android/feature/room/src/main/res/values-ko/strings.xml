@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_title">암호화된 방</string>
-    <string name="home_subtitle">방을 만들고 8자리 코드를 상대에게 읽어 주세요. 아무것도 저장되지 않습니다.</string>
+    <string name="home_subtitle">가입 없음 · 나가면 삭제</string>
     <string name="action_create_room">방 만들기</string>
-    <string name="action_join_room">코드로 참여</string>
+    <string name="action_join_room">방 코드 입력</string>
 
     <string name="create_title">상대를 기다리는 중</string>
-    <string name="create_hint">이 코드를 읽어 주세요. 60초 안에 아무도 참여하지 않으면 방이 자동으로 닫힙니다.</string>
+    <string name="create_hint">상대가 입력하면 방이 열립니다</string>
     <string name="create_code_placeholder">--------</string>
     <string name="create_creating">방을 만드는 중…</string>
     <string name="create_remaining">%1$d초 남음</string>
     <string name="create_code_a11y">방 코드 %1$s</string>
 
-    <string name="join_title">8자리 코드 입력</string>
-    <string name="join_hint">상대에게 코드를 읽어 달라고 하세요.</string>
+    <string name="join_title">방 참여</string>
+    <string name="join_hint">숫자는 상대가 말로 알려 줍니다</string>
     <string name="join_code_label">방 코드</string>
-    <string name="join_submit">참여하기</string>
+    <string name="join_submit">참여</string>
 
     <string name="error_room_not_found">해당 코드의 방이 없습니다.</string>
     <string name="error_room_full">그 방에는 이미 두 명이 있습니다.</string>
@@ -27,4 +27,11 @@
 
     <string name="action_back">뒤로</string>
     <string name="action_cancel">취소</string>
+    <string name="home_headline">비공개 대화 시작하기</string>
+    <string name="home_footnote">종단간 암호화 · 기록 없음 · 연락처 전송 없음</string>
+    <string name="create_label">이 숫자를 상대에게 읽어 주세요</string>
+    <string name="create_copy">숫자 복사</string>
+    <string name="create_copied">복사됨</string>
+    <string name="join_label">상대의 8자리 숫자 입력</string>
+    <string name="join_joining">참여 중…</string>
 </resources>

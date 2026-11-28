@@ -8,6 +8,7 @@ import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 data class CompressedImage(
     val bytes: ByteArray,
@@ -16,68 +17,103 @@ data class CompressedImage(
     val height: Int,
 )
 
+enum class ImageFailure {
+    UNREADABLE,
+    UNSUPPORTED_FORMAT,
+    TOO_LARGE,
+}
+
+sealed interface ImageResult {
+    data class Success(val image: CompressedImage) : ImageResult
+    data class Failure(val reason: ImageFailure) : ImageResult
+}
+
 /**
- * 选图 → 解码 → 缩放 → WebP 压缩。
+ * 选图 → 落临时文件 → 解码 → 逐级缩放/降质 → WebP。
  *
- * 上限与协议严格对齐：`IMAGE` 明文最多 512 KiB（`docs/PROTOCOL.md` §4）。
- * 这里留一点头部空间，避免 mime/宽高字段把总量顶出上限。
+ * 与协议上限严格对齐：`IMAGE` 明文最多 512 KiB（`docs/PROTOCOL.md` §4）。
+ *
+ * 先把内容复制到本地文件再解码，是因为部分 content provider 的流只能读一次，
+ * 而我们需要两次（量尺寸 + 解码）。失败一律返回 [ImageResult.Failure]，
+ * 不再静默。
  */
 object ImageCompressor {
 
-    private const val MAX_PAYLOAD_BYTES = 500 * 1024
-    private const val MAX_DIMENSION = 1600
-    private const val MIN_QUALITY = 40
+    private const val MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
+    private val DIMENSION_STEPS = intArrayOf(2048, 1600, 1200)
+    private val QUALITY_STEPS = intArrayOf(85, 70, 50)
 
-    suspend fun compress(context: Context, uri: Uri): CompressedImage? = withContext(Dispatchers.IO) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, bounds)
-        } ?: return@withContext null
+    suspend fun compress(context: Context, uri: Uri): ImageResult = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, "picked").apply { mkdirs() }
+        val source = runCatching { File.createTempFile("picked-", ".img", dir) }
+            .getOrElse { return@withContext ImageResult.Failure(ImageFailure.UNREADABLE) }
 
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+        try {
+            val copied = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    source.outputStream().use { output -> input.copyTo(output) }
+                    true
+                } ?: false
+            }.getOrDefault(false)
+            if (!copied || source.length() == 0L) {
+                return@withContext ImageResult.Failure(ImageFailure.UNREADABLE)
+            }
 
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(source.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return@withContext ImageResult.Failure(ImageFailure.UNSUPPORTED_FORMAT)
+            }
+
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight)
+            }
+            val decoded = BitmapFactory.decodeFile(source.absolutePath, options)
+                ?: return@withContext ImageResult.Failure(ImageFailure.UNSUPPORTED_FORMAT)
+
+            try {
+                for (maxDimension in DIMENSION_STEPS) {
+                    val scaled = scaleToFit(decoded, maxDimension)
+                    try {
+                        for (quality in QUALITY_STEPS) {
+                            val bytes = encode(scaled, quality)
+                            if (bytes.size <= MAX_PAYLOAD_BYTES) {
+                                return@withContext ImageResult.Success(
+                                    CompressedImage(
+                                        bytes = bytes,
+                                        mime = "image/webp",
+                                        width = scaled.width,
+                                        height = scaled.height,
+                                    ),
+                                )
+                            }
+                        }
+                    } finally {
+                        if (scaled !== decoded) scaled.recycle()
+                    }
+                }
+                ImageResult.Failure(ImageFailure.TOO_LARGE)
+            } finally {
+                decoded.recycle()
+            }
+        } catch (e: Exception) {
+            ImageResult.Failure(ImageFailure.UNREADABLE)
+        } finally {
+            source.delete()
         }
-        val decoded = context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        } ?: return@withContext null
-
-        val scaled = scaleToFit(decoded)
-        if (scaled !== decoded) decoded.recycle()
-
-        var quality = 80
-        var bytes = encode(scaled, quality)
-        while (bytes.size > MAX_PAYLOAD_BYTES && quality > MIN_QUALITY) {
-            quality -= 10
-            bytes = encode(scaled, quality)
-        }
-
-        if (bytes.size > MAX_PAYLOAD_BYTES) {
-            scaled.recycle()
-            return@withContext null
-        }
-
-        val result = CompressedImage(
-            bytes = bytes,
-            mime = "image/webp",
-            width = scaled.width,
-            height = scaled.height,
-        )
-        scaled.recycle()
-        result
     }
 
     private fun sampleSizeFor(width: Int, height: Int): Int {
         var sample = 1
-        while (maxOf(width, height) / (sample * 2) >= MAX_DIMENSION) sample *= 2
+        val longest = maxOf(width, height)
+        while (longest / (sample * 2) >= DIMENSION_STEPS[0]) sample *= 2
         return sample
     }
 
-    private fun scaleToFit(bitmap: Bitmap): Bitmap {
+    private fun scaleToFit(bitmap: Bitmap, maxDimension: Int): Bitmap {
         val longest = maxOf(bitmap.width, bitmap.height)
-        if (longest <= MAX_DIMENSION) return bitmap
-        val ratio = MAX_DIMENSION.toFloat() / longest
+        if (longest <= maxDimension) return bitmap
+        val ratio = maxDimension.toFloat() / longest
         val width = (bitmap.width * ratio).toInt().coerceAtLeast(1)
         val height = (bitmap.height * ratio).toInt().coerceAtLeast(1)
         return Bitmap.createScaledBitmap(bitmap, width, height, true)

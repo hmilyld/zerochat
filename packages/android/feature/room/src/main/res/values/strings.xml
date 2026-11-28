@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_title">Encrypted room</string>
-    <string name="home_subtitle">Create a room and read the 8-digit code out loud. Nothing is stored.</string>
+    <string name="home_subtitle">No account · destroyed when you leave</string>
     <string name="action_create_room">Create room</string>
-    <string name="action_join_room">Join with a code</string>
+    <string name="action_join_room">Enter a room code</string>
 
-    <string name="create_title">Waiting for your partner</string>
-    <string name="create_hint">Read this code out loud. The room closes in 60 seconds if nobody joins.</string>
+    <string name="create_title">Waiting for the other person</string>
+    <string name="create_hint">The room opens as soon as they enter it</string>
     <string name="create_code_placeholder">--------</string>
     <string name="create_creating">Creating room…</string>
     <string name="create_remaining">%1$d s left</string>
     <string name="create_code_a11y">Room code %1$s</string>
 
-    <string name="join_title">Enter the 8-digit code</string>
-    <string name="join_hint">Ask the other person to read the code out loud.</string>
+    <string name="join_title">Join room</string>
+    <string name="join_hint">They tell you the number by voice</string>
     <string name="join_code_label">Room code</string>
-    <string name="join_submit">Join room</string>
+    <string name="join_submit">Join</string>
 
     <string name="error_room_not_found">No room with that code.</string>
     <string name="error_room_full">That room already has two people.</string>
@@ -27,4 +27,11 @@
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="home_headline">Start a private conversation</string>
+    <string name="home_footnote">End-to-end encrypted · nothing stored · no contacts uploaded</string>
+    <string name="create_label">Read this number to the other person</string>
+    <string name="create_copy">Copy number</string>
+    <string name="create_copied">Copied</string>
+    <string name="join_label">Enter their 8-digit number</string>
+    <string name="join_joining">Joining…</string>
 </resources>

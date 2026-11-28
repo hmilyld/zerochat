@@ -1,6 +1,10 @@
 package com.hmilyld.zchat.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -9,9 +13,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.hmilyld.zchat.BuildConfig
+import com.hmilyld.zchat.core.crypto.Zc1
 import com.hmilyld.zchat.core.data.RoomRepository
 import com.hmilyld.zchat.core.data.SessionState
 import com.hmilyld.zchat.feature.chat.ChatScreen
+import com.hmilyld.zchat.feature.chat.LeaveRoomDialog
 import com.hmilyld.zchat.feature.room.CreateRoomScreen
 import com.hmilyld.zchat.feature.room.HomeScreen
 import com.hmilyld.zchat.feature.room.JoinRoomScreen
@@ -37,7 +44,14 @@ fun ZeroChatNav(repository: RoomRepository) {
     val code by viewModel.code.collectAsStateWithLifecycle()
     val messages by viewModel.messages.collectAsStateWithLifecycle()
 
+    val failureDetail = if (BuildConfig.DEBUG) {
+        (state as? SessionState.Failed)?.detail
+    } else {
+        null
+    }
+
     val backStack = rememberNavBackStack(HomeRoute)
+    var showLeaveConfirm by remember { mutableStateOf(false) }
 
     // 握手开始时进入房间页；这是状态驱动的导航，不是一次性事件。
     LaunchedEffect(state) {
@@ -46,9 +60,28 @@ fun ZeroChatNav(repository: RoomRepository) {
         }
     }
 
+    if (showLeaveConfirm) {
+        LeaveRoomDialog(
+            onConfirm = {
+                showLeaveConfirm = false
+                viewModel.leave()
+                while (backStack.size > 1) backStack.removeLastOrNull()
+            },
+            onDismiss = { showLeaveConfirm = false },
+        )
+    }
+
     NavDisplay(
         backStack = backStack,
-        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+        onBack = {
+            // 在房间页按返回 = 想离开：先确认，避免误触把房间销毁；
+            // 绝不能只弹页面而不发 BYE——那样旧连接还占着座位，人就再也进不来了。
+            if (backStack.lastOrNull() is ChatRoute) {
+                showLeaveConfirm = true
+            } else if (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+        },
         entryProvider = entryProvider {
             entry<HomeRoute> {
                 HomeScreen(
@@ -57,12 +90,21 @@ fun ZeroChatNav(repository: RoomRepository) {
                         backStack.add(CreateRoomRoute)
                     },
                     onJoin = { backStack.add(JoinRoomRoute) },
+                    debugInfo = if (BuildConfig.DEBUG) {
+                        buildString {
+                            append("debug ${BuildConfig.VERSION_NAME} · ${BuildConfig.RELAY_BASE_URL}")
+                            (state as? SessionState.Failed)?.detail?.let { append("\n").append(it) }
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
             entry<CreateRoomRoute> {
                 CreateRoomScreen(
                     state = state,
                     code = code,
+                    debugDetail = failureDetail,
                     onCancel = {
                         viewModel.leave()
                         backStack.removeLastOrNull()
@@ -72,6 +114,7 @@ fun ZeroChatNav(repository: RoomRepository) {
             entry<JoinRoomRoute> {
                 JoinRoomScreen(
                     state = state,
+                    debugDetail = failureDetail,
                     onSubmit = viewModel::joinRoom,
                     onBack = {
                         viewModel.leave()
@@ -86,6 +129,8 @@ fun ZeroChatNav(repository: RoomRepository) {
                     messages = messages,
                     onSend = viewModel::sendText,
                     onSendImage = viewModel::sendImage,
+                    onSendFile = viewModel::sendFile,
+                    maxFileBytes = Zc1.MAX_FILE_BYTES - 4096,
                     onLeave = {
                         viewModel.leave()
                         while (backStack.size > 1) backStack.removeLastOrNull()

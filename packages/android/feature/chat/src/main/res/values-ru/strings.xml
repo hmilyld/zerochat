@@ -14,6 +14,8 @@
     <string name="chat_image_pick">Изображение</string>
     <string name="chat_image_compressing">Подготовка…</string>
     <string name="chat_image_description">Зашифрованное изображение</string>
+    <string name="chat_image_failed">Не удалось обработать изображение. Попробуйте другое.</string>
+    <string name="chat_image_too_large">Изображение слишком большое для шифрования.</string>
     <string name="chat_attach">Вложение</string>
     <string name="chat_take_photo">Камера</string>
 
@@ -24,4 +26,30 @@
     <string name="chat_error_network">Сеть недоступна.</string>
     <string name="chat_error_handshake">Не удалось установить защищённое соединение.</string>
     <string name="chat_error_unknown">Что-то пошло не так.</string>
+    <string name="chat_file_pick">Файл</string>
+    <string name="chat_file_failed">Не удалось прочитать файл.</string>
+    <string name="chat_file_too_large">Файлы до 10 MB</string>
+    <string name="chat_file_fallback_name">Файл</string>
+    <string name="chat_file_size">%1$d KB</string>
+    <string name="chat_read">Прочитано</string>
+    <string name="chat_close">Закрыть</string>
+    <string name="chat_leave_title">Выйти из комнаты?</string>
+    <string name="chat_leave_message">Комната будет удалена сразу, вернуться не сможет никто.</string>
+    <string name="chat_leave_confirm">Выйти</string>
+    <string name="chat_leave_cancel">Остаться</string>
+    <string name="chat_menu_more">Ещё</string>
+    <string name="chat_menu_safety">Код безопасности</string>
+    <string name="chat_menu_copy">Скопировать код комнаты</string>
+    <string name="chat_menu_leave">Выйти и удалить</string>
+    <string name="chat_banner_safety">Код безопасности %1$s · сверьте с собеседником</string>
+    <string name="chat_banner_dismiss">Закрыть</string>
+    <string name="chat_status_failed">Соединение потеряно</string>
+    <string name="chat_peer_left">Собеседник ненадолго вышел, ждём переподключения</string>
+    <string name="chat_empty">Комната пуста. Напишите первым.</string>
+    <string name="chat_closed_title">Комната закрыта</string>
+    <string name="chat_closed_body">Собеседник вышел или срок комнаты истёк.</string>
+    <string name="chat_back_home">На главную</string>
+    <string name="chat_safety_title">Код безопасности</string>
+    <string name="chat_safety_body">Продиктуйте друг другу эти 6 цифр. Совпали — посредника нет. Не совпали — выходите.</string>
+    <string name="chat_safety_ok">Понятно</string>
 </resources>

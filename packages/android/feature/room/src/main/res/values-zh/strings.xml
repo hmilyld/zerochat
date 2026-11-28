@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_title">加密房间</string>
-    <string name="home_subtitle">创建房间后把 8 位数字念给对方。不保存任何记录。</string>
+    <string name="home_subtitle">无需注册 · 退出即销毁</string>
     <string name="action_create_room">创建房间</string>
-    <string name="action_join_room">输入数字加入</string>
+    <string name="action_join_room">输入房间码</string>
 
     <string name="create_title">等待对方加入</string>
-    <string name="create_hint">把下面这串数字念给对方。60 秒内无人加入，房间自动关闭。</string>
+    <string name="create_hint">对方输入后，房间立即建立</string>
     <string name="create_code_placeholder">--------</string>
     <string name="create_creating">正在创建房间…</string>
     <string name="create_remaining">剩余 %1$d 秒</string>
     <string name="create_code_a11y">房间码 %1$s</string>
 
-    <string name="join_title">输入 8 位数字</string>
-    <string name="join_hint">请对方把房间码念给你。</string>
+    <string name="join_title">加入房间</string>
+    <string name="join_hint">数字由对方口头告诉你</string>
     <string name="join_code_label">房间码</string>
     <string name="join_submit">加入房间</string>
 
@@ -27,4 +27,11 @@
 
     <string name="action_back">返回</string>
     <string name="action_cancel">取消</string>
+    <string name="home_headline">开始一次私密对话</string>
+    <string name="home_footnote">端到端加密 · 不保存记录 · 不上传通讯录</string>
+    <string name="create_label">把这个数字念给对方</string>
+    <string name="create_copy">复制数字</string>
+    <string name="create_copied">已复制</string>
+    <string name="join_label">输入对方的 8 位数字</string>
+    <string name="join_joining">正在加入…</string>
 </resources>

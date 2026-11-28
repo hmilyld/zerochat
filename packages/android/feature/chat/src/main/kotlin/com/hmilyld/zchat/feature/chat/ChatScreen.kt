@@ -1,29 +1,50 @@
 package com.hmilyld.zchat.feature.chat
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -47,18 +68,28 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.hmilyld.zchat.core.data.ChatMessage
 import com.hmilyld.zchat.core.data.FailureReason
 import com.hmilyld.zchat.core.data.SessionState
+import com.hmilyld.zchat.core.designsystem.InlineBanner
+import com.hmilyld.zchat.core.designsystem.LocalZeroChatColors
+import com.hmilyld.zchat.core.designsystem.Spacing
+import com.hmilyld.zchat.core.designsystem.StatusDot
+import com.hmilyld.zchat.core.designsystem.Touch
+import com.hmilyld.zchat.core.designsystem.ZeroChatType
+import com.hmilyld.zchat.core.designsystem.formatRoomCode
+import com.hmilyld.zchat.core.designsystem.formatSafetyCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ChatScreen(
@@ -67,35 +98,74 @@ fun ChatScreen(
     messages: List<ChatMessage>,
     onSend: (String) -> Unit,
     onSendImage: (ByteArray, String, Int, Int) -> Unit,
+    onSendFile: (String, String, ByteArray) -> Unit,
+    maxFileBytes: Int,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ready = state is SessionState.Ready
-    val listState = rememberLazyListState()
+    val colors = MaterialTheme.colorScheme
+    val extras = LocalZeroChatColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var compressing by remember { mutableStateOf(false) }
-    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    val listState = rememberLazyListState()
 
-    val deliver: (Uri) -> Unit = { uri ->
-        compressing = true
+    var busy by remember { mutableStateOf(false) }
+    var attachmentError by remember { mutableStateOf<Int?>(null) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var viewerImage by remember { mutableStateOf<ByteArray?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var attachMenuOpen by remember { mutableStateOf(false) }
+    var showSafety by remember { mutableStateOf(false) }
+    var showLeaveConfirm by remember { mutableStateOf(false) }
+    var safetyBannerVisible by rememberSaveable { mutableStateOf(true) }
+
+    val sas = (state as? SessionState.Ready)?.sas
+
+    // 安全码横幅只在"还没有真正开始聊"时占位，收到对方第一条消息就收起。
+    LaunchedEffect(messages.size) {
+        if (messages.any { !it.fromMe }) safetyBannerVisible = false
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
+    val deliverImage: (Uri) -> Unit = { uri ->
+        busy = true
+        attachmentError = null
         scope.launch {
-            val image = ImageCompressor.compress(context, uri)
-            compressing = false
-            if (image != null) {
-                onSendImage(image.bytes, image.mime, image.width, image.height)
+            when (val result = ImageCompressor.compress(context, uri)) {
+                is ImageResult.Success -> {
+                    val image = result.image
+                    onSendImage(image.bytes, image.mime, image.width, image.height)
+                }
+                is ImageResult.Failure -> attachmentError =
+                    if (result.reason == ImageFailure.TOO_LARGE) R.string.chat_image_too_large else R.string.chat_image_failed
             }
+            busy = false
         }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) deliver(uri)
+        if (uri != null) deliverImage(uri)
     }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val uri = pendingCameraUri
         pendingCameraUri = null
-        if (success && uri != null) deliver(uri)
+        if (success && uri != null) deliverImage(uri)
+    }
+
+    val document = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        attachmentError = null
+        scope.launch {
+            when (val result = DocumentReader.read(context, uri, maxFileBytes)) {
+                is DocumentResult.Success -> onSendFile(result.name, result.mime, result.bytes)
+                is DocumentResult.Failure -> attachmentError =
+                    if (result.tooLarge) R.string.chat_file_too_large else R.string.chat_file_failed
+            }
+            busy = false
+        }
     }
 
     val launchCamera: () -> Unit = {
@@ -106,119 +176,374 @@ fun ChatScreen(
         camera.launch(uri)
     }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    val openFile: (ChatMessage) -> Unit = { message ->
+        val bytes = message.file
+        if (bytes != null) {
+            runCatching {
+                val dir = File(context.cacheDir, "received").apply { mkdirs() }
+                val file = File(dir, (message.fileName ?: "file").replace('/', '_'))
+                file.writeBytes(bytes)
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                val intent = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, message.fileMime ?: "*/*")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(intent)
+            }
+        }
     }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.background,
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .fillMaxSize(),
         ) {
-            Header(state = state, code = code, onLeave = onLeave)
+            ChatHeader(
+                code = code,
+                state = state,
+                menuOpen = menuOpen,
+                onMenuOpenChange = { menuOpen = it },
+                onShowSafety = { showSafety = true },
+                onCopyCode = {
+                    val digits = code.orEmpty().filter(Char::isDigit)
+                    if (digits.isNotEmpty()) {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("room code", digits))
+                    }
+                },
+                onLeave = { showLeaveConfirm = true },
+            )
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(messages, key = { it.id }) { message ->
-                    MessageBubble(message)
-                }
+            if (state is SessionState.Closed) {
+                ClosedBlock(onLeave = onLeave)
+                return@Column
             }
 
-            InputBar(
-                ready = ready,
-                compressing = compressing,
-                onPickGallery = {
-                    picker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            if (safetyBannerVisible && sas != null) {
+                InlineBanner(
+                    text = stringResource(R.string.chat_banner_safety, formatSafetyCode(sas)),
+                    onClick = { showSafety = true },
+                    onDismiss = { safetyBannerVisible = false },
+                    dismissDescription = stringResource(R.string.chat_banner_dismiss),
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+                Spacer(Modifier.height(Spacing.xs))
+            }
+
+            if (state is SessionState.WaitingForPeer) {
+                InlineBanner(
+                    text = stringResource(R.string.chat_peer_left),
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+                Spacer(Modifier.height(Spacing.xs))
+            }
+
+            if (!ready && state !is SessionState.WaitingForPeer) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.chat_handshaking),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
                     )
+                }
+            } else if (messages.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.chat_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.outline,
+                    )
+                }
+            } else {
+                MessageList(
+                    messages = messages,
+                    modifier = Modifier.weight(1f),
+                    listState = listState,
+                    onOpenFile = openFile,
+                    onOpenImage = { viewerImage = it },
+                )
+            }
+
+            attachmentError?.let { errorRes ->
+                Text(
+                    text = stringResource(errorRes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.error,
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+            }
+
+            Composer(
+                ready = ready,
+                busy = busy,
+                attachMenuOpen = attachMenuOpen,
+                onAttachMenuChange = { attachMenuOpen = it },
+                onPickGallery = {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 onTakePhoto = launchCamera,
+                onPickFile = { document.launch(arrayOf("*/*")) },
                 onSend = onSend,
             )
         }
     }
+
+    if (showSafety && sas != null) {
+        SafetyCodeSheet(
+            sas = sas,
+            onDismiss = { showSafety = false },
+        )
+    }
+
+    if (showLeaveConfirm) {
+        LeaveRoomDialog(
+            onConfirm = {
+                showLeaveConfirm = false
+                onLeave()
+            },
+            onDismiss = { showLeaveConfirm = false },
+        )
+    }
+
+    viewerImage?.let { bytes ->
+        ImageViewerDialog(bytes = bytes, onDismiss = { viewerImage = null })
+    }
 }
 
 @Composable
-private fun Header(state: SessionState, code: String?, onLeave: () -> Unit) {
-    Column(
+private fun ChatHeader(
+    code: String?,
+    state: SessionState,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onShowSafety: () -> Unit,
+    onCopyCode: () -> Unit,
+    onLeave: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val extras = LocalZeroChatColors.current
+    val statusColor = when (state) {
+        is SessionState.Ready -> extras.success
+        is SessionState.Failed -> colors.error
+        else -> colors.outline
+    }
+    val statusLabel = when (state) {
+        is SessionState.Ready -> R.string.chat_ready
+        is SessionState.Failed -> R.string.chat_status_failed
+        SessionState.Closed -> R.string.chat_closed
+        else -> R.string.chat_handshaking
+    }
+
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(start = Spacing.md, end = Spacing.xs, top = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(R.string.chat_title, code?.ifEmpty { null } ?: "--------"),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            text = stringResource(statusText(state)),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (state is SessionState.Failed) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            textAlign = TextAlign.Center,
-        )
-        val sas = (state as? SessionState.Ready)?.sas
-        if (sas != null) {
-            Spacer(Modifier.height(6.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.chat_sas_label, sas),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 22.sp,
-                letterSpacing = 4.sp,
-                color = MaterialTheme.colorScheme.primary,
+                text = formatRoomCode(code),
+                style = ZeroChatType.codeSmall,
+                color = colors.onSurfaceVariant,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusDot(color = statusColor, description = stringResource(statusLabel))
+                Spacer(Modifier.width(Spacing.xs))
+                Text(
+                    text = stringResource(statusLabel),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
+
+        Box {
+            IconButton(
+                onClick = { onMenuOpenChange(true) },
+                modifier = Modifier.size(Touch.min),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.chat_menu_more),
+                    tint = colors.onSurfaceVariant,
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_menu_safety)) },
+                    onClick = {
+                        onMenuOpenChange(false)
+                        onShowSafety()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_menu_copy)) },
+                    onClick = {
+                        onMenuOpenChange(false)
+                        onCopyCode()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.chat_menu_leave),
+                            color = colors.error,
+                        )
+                    },
+                    onClick = {
+                        onMenuOpenChange(false)
+                        onLeave()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageList(
+    messages: List<ChatMessage>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    onOpenFile: (ChatMessage) -> Unit,
+    onOpenImage: (ByteArray) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val lastFromMeId = remember(messages) { messages.lastOrNull { it.fromMe }?.id }
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
+            val previous = messages.getOrNull(index - 1)
+            if (previous == null || message.timestamp - previous.timestamp > 10 * 60_000) {
+                Text(
+                    text = timeFormat.format(Date(message.timestamp)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = Spacing.xs),
+                )
+            }
+            MessageRow(
+                message = message,
+                showRead = message.fromMe && message.read && message.id == lastFromMeId,
+                onOpenFile = { onOpenFile(message) },
+                onOpenImage = onOpenImage,
             )
         }
-        Spacer(Modifier.height(4.dp))
-        TextButton(onClick = onLeave) {
-            Text(stringResource(R.string.chat_leave))
-        }
     }
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessage) {
-    Row(
+private fun MessageRow(
+    message: ChatMessage,
+    showRead: Boolean,
+    onOpenFile: () -> Unit,
+    onOpenImage: (ByteArray) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (message.fromMe) Arrangement.End else Arrangement.Start,
+        horizontalAlignment = if (message.fromMe) Alignment.End else Alignment.Start,
     ) {
-        val imageBytes = message.image
-        if (imageBytes != null) {
-            ImageBubble(imageBytes)
-        } else {
-            TextBubble(text = message.text, fromMe = message.fromMe)
+        val file = message.file
+        val image = message.image
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val maxBubbleWidth = maxWidth * 0.78f
+            when {
+                file != null -> FileBubble(message, maxBubbleWidth, onOpenFile)
+                image != null -> ImageBubble(image, maxBubbleWidth, onClick = { onOpenImage(image) })
+                else -> TextBubble(text = message.text, fromMe = message.fromMe, maxWidth = maxBubbleWidth)
+            }
+        }
+        if (showRead) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.chat_read),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.outline,
+                modifier = Modifier.padding(end = Spacing.xs),
+            )
         }
     }
 }
 
 @Composable
-private fun TextBubble(text: String, fromMe: Boolean) {
+private fun TextBubble(text: String, fromMe: Boolean, maxWidth: androidx.compose.ui.unit.Dp) {
+    val colors = MaterialTheme.colorScheme
+    val shape = if (fromMe) {
+        RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 14.dp, bottomEnd = 4.dp)
+    } else {
+        RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 4.dp, bottomEnd = 14.dp)
+    }
     Surface(
-        color = if (fromMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(0.82f),
+        color = if (fromMe) colors.primary else colors.surface,
+        shape = shape,
+        border = if (fromMe) null else androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier.widthIn(max = maxWidth),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (fromMe) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            color = if (fromMe) colors.onPrimary else colors.onSurface,
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
         )
     }
 }
 
 @Composable
-private fun ImageBubble(bytes: ByteArray) {
+private fun FileBubble(message: ChatMessage, maxWidth: androidx.compose.ui.unit.Dp, onOpen: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val sizeKb = ((message.file?.size ?: 0) / 1024).coerceAtLeast(1)
+    Surface(
+        color = colors.surface,
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier
+            .widthIn(max = maxWidth)
+            .clickable(onClick = onOpen),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+            Text(
+                text = message.fileName ?: stringResource(R.string.chat_file_fallback_name),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.chat_file_size, sizeKb),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.outline,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImageBubble(bytes: ByteArray, maxWidth: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, bytes) {
         value = withContext(Dispatchers.Default) {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
@@ -229,11 +554,13 @@ private fun ImageBubble(bytes: ByteArray) {
     if (image == null) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.82f)
-                .height(140.dp),
+                .widthIn(max = maxWidth)
+                .height(120.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         }
         return
     }
@@ -243,90 +570,186 @@ private fun ImageBubble(bytes: ByteArray) {
         contentDescription = stringResource(R.string.chat_image_description),
         contentScale = ContentScale.Fit,
         modifier = Modifier
-            .fillMaxWidth(0.82f)
-            .clip(RoundedCornerShape(16.dp)),
+            .widthIn(max = maxWidth)
+            .heightIn(max = 220.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
     )
 }
 
 @Composable
-private fun InputBar(
+private fun Composer(
     ready: Boolean,
-    compressing: Boolean,
+    busy: Boolean,
+    attachMenuOpen: Boolean,
+    onAttachMenuChange: (Boolean) -> Unit,
     onPickGallery: () -> Unit,
     onTakePhoto: () -> Unit,
+    onPickFile: () -> Unit,
     onSend: (String) -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     var draft by rememberSaveable { mutableStateOf("") }
-    var menuOpen by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            TextButton(onClick = { menuOpen = true }, enabled = ready && !compressing) {
-                Text(
-                    stringResource(
-                        if (compressing) R.string.chat_image_compressing else R.string.chat_attach,
-                    ),
+            IconButton(
+                onClick = { onAttachMenuChange(true) },
+                enabled = ready && !busy,
+                modifier = Modifier.size(Touch.min),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.chat_attach),
+                    tint = if (ready) colors.onSurfaceVariant else colors.outline,
                 )
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { onAttachMenuChange(false) }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_image_pick)) },
                     onClick = {
-                        menuOpen = false
+                        onAttachMenuChange(false)
                         onPickGallery()
                     },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_take_photo)) },
                     onClick = {
-                        menuOpen = false
+                        onAttachMenuChange(false)
                         onTakePhoto()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_file_pick)) },
+                    onClick = {
+                        onAttachMenuChange(false)
+                        onPickFile()
                     },
                 )
             }
         }
+
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },
             enabled = ready,
             maxLines = 4,
+            shape = RoundedCornerShape(999.dp),
             placeholder = {
-                Text(stringResource(if (ready) R.string.chat_input_hint else R.string.chat_locked))
+                Text(
+                    text = stringResource(if (ready) R.string.chat_input_hint else R.string.chat_locked),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             },
+            textStyle = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(8.dp))
-        Button(
+
+        Spacer(Modifier.width(Spacing.sm))
+
+        FilledIconButton(
             onClick = {
                 onSend(draft)
                 draft = ""
             },
             enabled = ready && draft.isNotBlank(),
+            modifier = Modifier.size(Touch.min),
         ) {
-            Text(stringResource(R.string.chat_send))
+            Text(text = "↑", style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
-private fun statusText(state: SessionState): Int = when (state) {
-    SessionState.Idle -> R.string.chat_idle
-    SessionState.Creating, SessionState.Joining -> R.string.chat_connecting
-    is SessionState.WaitingForPeer -> R.string.chat_waiting_peer
-    SessionState.Handshaking -> R.string.chat_handshaking
-    is SessionState.Ready -> R.string.chat_ready
-    is SessionState.Failed -> when (state.reason) {
-        FailureReason.ROOM_NOT_FOUND -> R.string.chat_error_room_not_found
-        FailureReason.ROOM_FULL -> R.string.chat_error_room_full
-        FailureReason.ROOM_EXPIRED -> R.string.chat_error_room_expired
-        FailureReason.RATE_LIMITED -> R.string.chat_error_rate_limited
-        FailureReason.NETWORK -> R.string.chat_error_network
-        FailureReason.HANDSHAKE_FAILED -> R.string.chat_error_handshake
-        FailureReason.UNKNOWN -> R.string.chat_error_unknown
+@Composable
+private fun ClosedBlock(onLeave: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.xl),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(Spacing.xxl))
+            Text(
+                text = stringResource(R.string.chat_closed_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+            )
+            Spacer(Modifier.height(Spacing.sm))
+            Text(
+                text = stringResource(R.string.chat_closed_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(Spacing.lg))
+            TextButton(onClick = onLeave) {
+                Text(stringResource(R.string.chat_back_home))
+            }
+        }
     }
-    SessionState.Closed -> R.string.chat_closed
+}
+
+@Composable
+fun LeaveRoomDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.chat_leave_title)) },
+        text = { Text(stringResource(R.string.chat_leave_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.chat_leave_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.chat_leave_cancel))
+            }
+        },
+    )
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SafetyCodeSheet(sas: String, onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.xl)
+                .padding(bottom = Spacing.xxl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.chat_safety_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(Spacing.lg))
+            Text(
+                text = formatSafetyCode(sas),
+                style = ZeroChatType.codeMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(Spacing.md))
+            Text(
+                text = stringResource(R.string.chat_safety_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(Spacing.lg))
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.chat_safety_ok))
+            }
+        }
+    }
 }
