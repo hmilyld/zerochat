@@ -38,10 +38,12 @@ object Zc1 {
      */
     const val TYPE_TEXT: Byte = 0x20
     const val TYPE_IMAGE: Byte = 0x21
+    const val TYPE_FILE: Byte = 0x22
 
     /** 明文上限，见 `docs/PROTOCOL.md` §4。 */
     const val MAX_TEXT_BYTES = 32 * 1024
-    const val MAX_IMAGE_BYTES = 512 * 1024
+    const val MAX_IMAGE_BYTES = 2 * 1024 * 1024
+    const val MAX_FILE_BYTES = 10 * 1024 * 1024
 
     /** 把 0..999_999 渲染成 6 位、左侧补零的字符串。 */
     fun formatSas(value: Int): String = String.format(Locale.ROOT, "%06d", value)

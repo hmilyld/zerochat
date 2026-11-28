@@ -30,7 +30,12 @@ enum class RelayFailure {
 
 sealed interface RoomResult<out T> {
     data class Ok<T>(val value: T) : RoomResult<T>
-    data class Err(val reason: RelayFailure, val retryAfterSec: Int = 0) : RoomResult<Nothing>
+    data class Err(
+        val reason: RelayFailure,
+        val retryAfterSec: Int = 0,
+        /** 仅用于 debug 展示的诊断信息，不参与业务判断。 */
+        val detail: String? = null,
+    ) : RoomResult<Nothing>
 }
 
 /**

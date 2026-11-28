@@ -18,6 +18,7 @@ export const FrameType = {
   TEXT: 0x20,
   IMAGE: 0x21,
   TYPING: 0x30,
+  ACK: 0x31,
 
   BYE: 0x40,
 
@@ -31,7 +32,8 @@ export const FrameType = {
 
 /** 只转发、不解析的帧类型区间。 */
 export function isRelayType(type: number): boolean {
-  return type >= FrameType.KEY_INIT && type <= FrameType.TYPING;
+  // 0x10–0x3F 全部盲转发（0x40 起是会话控制帧）。
+  return type >= FrameType.KEY_INIT && type <= 0x3f;
 }
 
 export const ErrorCode = {

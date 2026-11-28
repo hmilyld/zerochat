@@ -24,7 +24,7 @@ object FrameCodec {
     const val VERSION: Byte = 1
 
     /** 与服务端 `maxPayload` 保持一致。 */
-    const val MAX_FRAME_BYTES = 1 shl 20
+    const val MAX_FRAME_BYTES = 12 shl 20
 
     private const val HEADER_BYTES = 2
 

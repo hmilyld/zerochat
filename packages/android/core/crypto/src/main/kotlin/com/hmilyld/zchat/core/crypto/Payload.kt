@@ -18,6 +18,12 @@ object Payload {
             val height: Int,
             val bytes: ByteArray,
         ) : Decoded
+
+        class File(
+            val name: String,
+            val mime: String,
+            val bytes: ByteArray,
+        ) : Decoded
     }
 
     fun encodeText(text: String): ByteArray {
@@ -54,6 +60,44 @@ object Payload {
         out[offset++] = height.toByte()
         bytes.copyInto(out, offset)
         return out
+    }
+
+    fun encodeFile(name: String, mime: String, bytes: ByteArray): ByteArray {
+        val safeName = name.take(120).toByteArray(StandardCharsets.UTF_8).let {
+            if (it.size <= 255) it else it.copyOf(255)
+        }
+        val mimeBytes = mime.ifEmpty { "application/octet-stream" }
+            .toByteArray(StandardCharsets.US_ASCII)
+        require(mimeBytes.size <= 255) { "mime too long" }
+
+        val total = 1 + safeName.size + 1 + mimeBytes.size + bytes.size
+        require(total <= Zc1.MAX_FILE_BYTES) { "file plaintext exceeds ${Zc1.MAX_FILE_BYTES} bytes" }
+
+        val out = ByteArray(total)
+        var offset = 0
+        out[offset++] = safeName.size.toByte()
+        safeName.copyInto(out, offset); offset += safeName.size
+        out[offset++] = mimeBytes.size.toByte()
+        mimeBytes.copyInto(out, offset); offset += mimeBytes.size
+        bytes.copyInto(out, offset)
+        return out
+    }
+
+    fun decodeFile(bytes: ByteArray): Decoded.File {
+        require(bytes.size >= 2) { "empty file payload" }
+        val nameLen = bytes[0].toInt() and 0xFF
+        require(nameLen in 1..(bytes.size - 2)) { "invalid name length" }
+        var offset = 1
+        val name = String(bytes, offset, nameLen, StandardCharsets.UTF_8)
+        offset += nameLen
+
+        val mimeLen = bytes[offset].toInt() and 0xFF
+        offset += 1
+        require(mimeLen in 1..(bytes.size - offset)) { "invalid mime length" }
+        val mime = String(bytes, offset, mimeLen, StandardCharsets.US_ASCII)
+        offset += mimeLen
+
+        return Decoded.File(name = name, mime = mime, bytes = bytes.copyOfRange(offset, bytes.size))
     }
 
     fun decodeImage(bytes: ByteArray): Decoded.Image {

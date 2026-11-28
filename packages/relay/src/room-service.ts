@@ -16,11 +16,13 @@ import {
 export type Seat = 0 | 1;
 export type RoomState = 'WAITING' | 'ACTIVE' | 'DISCONNECTED' | 'DESTROYED';
 
-const WAITING_MS = 60_000;
+// 等待对方加入的窗口。默认 60 秒；自测时可用 WAITING_MS 放宽。
+const WAITING_MS = Number(process.env.WAITING_MS ?? 60_000);
 const IDLE_MS = 15 * 60_000;
-const GRACE_MS = 60_000;
+// 掉线宽限。显式 BYE 仍然立即销毁，这里只覆盖"切后台/断网"。
+const GRACE_MS = Number(process.env.GRACE_MS ?? 60_000);
 const TICKET_MS = 30_000;
-const RESUME_MS = 60_000;
+const RESUME_MS = GRACE_MS;
 const HELLO_TIMEOUT_MS = 5_000;
 const MAX_CODE_ATTEMPTS = 5;
 
@@ -127,7 +129,10 @@ export class RoomService {
     const room = this.rooms.get(roomId);
     if (!room || room.state === 'DESTROYED') return { ok: false, error: 'ROOM_NOT_FOUND' };
 
-    if (room.everAttached[1] || room.pendingSeat[1]) return { ok: false, error: 'ROOM_FULL' };
+    // 座位 1 只有在"确实连着"或"刚发了票还没用"时才算占用。
+    // 掉线后允许用同一个码重新加入——否则误触返回的人就再也进不来了。
+    const seatOneBusy = room.sockets[1] !== null || room.pendingSeat[1];
+    if (seatOneBusy) return { ok: false, error: 'ROOM_FULL' };
 
     if (Date.now() > room.expiresAt && room.state === 'WAITING') {
       this.destroy(room, CloseReason.EXPIRED);
@@ -165,11 +170,14 @@ export class RoomService {
 
     const room = this.rooms.get(record.roomId);
     if (!room || room.state === 'DESTROYED') return null;
+    // 座位已经被新连接占走（例如用码重新加入），旧的 resume 不能再抢回来。
+    if (room.sockets[record.seat]) return null;
     return { room, seat: record.seat };
   }
 
   /** 连接建立后立即调用；此时还没有 HELLO。 */
   attach(ws: WebSocket, room: Room, seat: Seat, resumed = false): void {
+    console.log(`[relay] ws open room=${room.roomId.slice(0, 6)} seat=${seat} resumed=${resumed}`);
     room.sockets[seat] = ws;
     room.everAttached[seat] = true;
 
@@ -273,8 +281,13 @@ export class RoomService {
     if (other) this.send(other, peerLeft(context.seat, 2));
 
     if (!room.sockets[0] && !room.sockets[1]) {
-      this.destroy(room, CloseReason.BOTH_OFFLINE);
-      return;
+      if (room.state === 'WAITING') {
+        // 还没等到人：创建者可能只是切去拨号/锁屏。房间保留到等待窗口结束，
+        // 而不是立刻销毁——否则"建房后去打电话"这个核心流程必死。
+        return;
+      }
+      // 已配对后双方同时掉线（都切了后台）：同样给宽限期，不立刻销毁。
+      // 显式 BYE 仍然是立即销毁，语义不受影响。
     }
 
     room.state = 'DISCONNECTED';
@@ -338,6 +351,7 @@ export class RoomService {
 
   private destroy(room: Room, reason: number): void {
     if (room.state === 'DESTROYED') return;
+    console.log(`[relay] room closed room=${room.roomId.slice(0, 6)} reason=${reason}`);
     room.state = 'DESTROYED';
 
     if (room.waitingTimer) clearTimeout(room.waitingTimer);

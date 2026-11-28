@@ -25,7 +25,7 @@ sealed interface SessionState {
     /** 握手完成，可以收发。 [sas] 供口头核对。 */
     data class Ready(val sas: String) : SessionState
 
-    data class Failed(val reason: FailureReason) : SessionState
+    data class Failed(val reason: FailureReason, val detail: String? = null) : SessionState
 
     data object Closed : SessionState
 }

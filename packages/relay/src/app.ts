@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createReadStream, statSync } from 'node:fs';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer } from 'ws';
 import { RoomService } from './room-service.ts';
@@ -46,6 +47,29 @@ export function createRelay(options: RelayOptions = {}) {
   async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://relay');
     const ip = clientIp(req);
+    const started = Date.now();
+
+    // 只记路径与状态码：不记 query（ticket 在 query 里），不记 body。
+    res.on('finish', () => {
+      console.log(`[relay] ${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms ${ip}`);
+    });
+
+    // 自签名分发用：设置 APK_FILE 后，同一个端口也提供安装包下载。
+    const apkFile = process.env.APK_FILE;
+    if (req.method === 'GET' && apkFile && url.pathname === '/zchat.apk') {
+      try {
+        const size = statSync(apkFile).size;
+        res.writeHead(200, {
+          'content-type': 'application/vnd.android.package-archive',
+          'content-length': String(size),
+          'cache-control': 'no-store',
+        });
+        createReadStream(apkFile).pipe(res);
+      } catch {
+        json(res, 404, { error: 'NOT_FOUND' });
+      }
+      return;
+    }
 
     if (req.method === 'GET' && url.pathname === '/v1/health') {
       json(res, 200, { status: 'ok', rooms: rooms.roomCount });
@@ -90,7 +114,15 @@ export function createRelay(options: RelayOptions = {}) {
     json(res, 404, { error: 'NOT_FOUND' });
   }
 
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
+  function rejectUpgrade(socket: Duplex, status: number): void {
+    const text = status === 429 ? 'Too Many Requests' : 'Unauthorized';
+    socket.write(
+      `HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
+    );
+    socket.destroy();
+  }
+
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 12 * 1024 * 1024 });
 
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = new URL(req.url ?? '/', 'http://relay');
@@ -101,7 +133,7 @@ export function createRelay(options: RelayOptions = {}) {
 
     const ip = clientIp(req);
     if (!connectLimiter.take(ip).allowed) {
-      socket.destroy();
+      rejectUpgrade(socket, 429);
       return;
     }
 
@@ -114,7 +146,8 @@ export function createRelay(options: RelayOptions = {}) {
         : null;
 
     if (!redeemed) {
-      socket.destroy();
+      // 明确告诉客户端"这个房间/凭证没了"，避免它按网络故障无限重试。
+      rejectUpgrade(socket, 401);
       return;
     }
 

@@ -58,7 +58,9 @@
 | `0x13` | `KEY_CONFIRMED` | C↔C | 原样转发 |
 | `0x20` | `TEXT` | C↔C | 原样转发 |
 | `0x21` | `IMAGE` | C↔C | 原样转发 |
+| `0x22` | `FILE` | C↔C | 原样转发 |
 | `0x30` | `TYPING` | C↔C | 原样转发 |
+| `0x31` | `ACK` | C↔C | 原样转发 |
 | `0x40` | `BYE` | C→S | 销毁房间，广播 `ROOM_CLOSED` |
 | `0x50` | `PEER_JOINED` | S→C | — |
 | `0x51` | `PEER_LEFT` | S→C | — |
@@ -81,7 +83,9 @@
 | `KEY_CONFIRMED` | `tag:32` |
 | `TEXT` | `seq:8` `ct:变长` |
 | `IMAGE` | `seq:8` `ct:变长` |
+| `FILE` | `seq:8` `ct:变长` |
 | `TYPING` | 空 |
+| `ACK` | `seq:8`（被确认消息的序号，**明文**） |
 | `PEER_JOINED` | `seat:1` |
 | `PEER_LEFT` | `seat:1` `reason:1`（0=正常离开 1=超时 2=连接断开） |
 | `ROOM_CLOSED` | `reason:1`（0=对方销毁 1=过期 2=双方离线 3=超时未配对） |
@@ -163,8 +167,9 @@ fingerprint = base32(SHA-256(T))[0..26]            // 可选展示
 - `seq` 不匹配 → `ERROR(SEQ_REPLAY)` 并断开连接（不做容错重排，避免计数器污染）。
 - 明文上限：
   - `TEXT`：32 KiB（UTF-8）
-  - `IMAGE`：512 KiB
-  - 密文分别为 32 KiB+16、512 KiB+16，均在 1 MiB 帧上限内。
+  - `IMAGE`：2 MiB（客户端把源图缩到 2048px 内再压成 WebP）
+  - `FILE`：10 MiB
+  - 单帧上限 **12 MiB**。再大的文件不做分片，直接拒绝（见 §7 的取舍）。
 
 ### 4.1 明文格式
 
@@ -178,6 +183,20 @@ fingerprint = base32(SHA-256(T))[0..26]            // 可选展示
 [..]     height     2 bytes BE
 [..]     bytes      剩余全部
 ```
+
+`FILE`（图像之外的文件，如 PDF、压缩包）：
+
+```
+[0]      nameLen   1 byte
+[1..]    name      UTF-8，建议 ≤ 80 字节（超出由客户端截断）
+[..]     mimeLen   1 byte
+[..]     mime      ASCII
+[..]     bytes     剩余全部
+```
+
+注意：**`0x22` 是对 ZC/1 的增量扩展**。不认识该类型的客户端在解码阶段会断开连接，
+这是刻意的（宁可失败也不静默丢弃）。当前只有自家客户端，随版本一起更新即可；
+若将来出现无法同步升级的旧端，再考虑升 ZC/2 做版本协商。
 
 这里刻意去掉了旧格式里 `IMAGE:`/`IMAGE_TEXT:` 前缀加 `\0` 扫描加 4 字节长度的做法（旧实现见 `packages/shared/src/crypto/aes.ts` 的调用方与 `packages/frontend/src/hooks/useChatCrypto.ts:86-108`）——那套格式靠字符串前缀嗅探，解析脆弱且无法表达宽高。
 

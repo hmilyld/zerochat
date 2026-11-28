@@ -45,6 +45,9 @@ class RoomViewModel(
     fun sendImage(bytes: ByteArray, mime: String, width: Int, height: Int) =
         repository.sendImage(bytes, mime, width, height)
 
+    fun sendFile(name: String, mime: String, bytes: ByteArray) =
+        repository.sendFile(name, mime, bytes)
+
     fun leave() = repository.leave()
 
     companion object {

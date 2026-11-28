@@ -13,6 +13,9 @@ import okio.ByteString.Companion.toByteString
 
 class TransportException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/** 服务端明确拒绝（房间已销毁 / 凭证失效 / 限流）：重试没有意义。 */
+class SessionRejectedException(val status: Int) : Exception("session rejected: $status")
+
 interface RoomTransport {
     /** 连接后立即发送 HELLO，随后把收到的帧逐条发射出去。 */
     fun connect(ticket: String): Flow<Frame>
@@ -81,7 +84,12 @@ class OkHttpRoomTransport(
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 socket = null
-                close(TransportException("websocket failed", t))
+                val status = response?.code ?: 0
+                if (status == 401 || status == 403 || status == 404 || status == 429) {
+                    close(SessionRejectedException(status))
+                } else {
+                    close(TransportException("websocket failed", t))
+                }
             }
         }
 

@@ -15,7 +15,9 @@ enum class FrameType(val code: Int) {
 
     TEXT(0x20),
     IMAGE(0x21),
+    FILE(0x22),
     TYPING(0x30),
+    ACK(0x31),
 
     BYE(0x40),
 

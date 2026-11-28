@@ -31,9 +31,9 @@ class RelayApi(
             else -> RoomResult.Err(RelayFailure.BAD_RESPONSE)
         }
     } catch (e: IOException) {
-        RoomResult.Err(RelayFailure.NETWORK)
+        RoomResult.Err(RelayFailure.NETWORK, detail = e.toString())
     } catch (e: SerializationException) {
-        RoomResult.Err(RelayFailure.BAD_RESPONSE)
+        RoomResult.Err(RelayFailure.BAD_RESPONSE, detail = "unexpected response")
     }
 
     override suspend fun joinRoom(code: String): RoomResult<JoinedRoom> = try {
@@ -47,9 +47,9 @@ class RelayApi(
             else -> RoomResult.Err(RelayFailure.BAD_RESPONSE)
         }
     } catch (e: IOException) {
-        RoomResult.Err(RelayFailure.NETWORK)
+        RoomResult.Err(RelayFailure.NETWORK, detail = e.toString())
     } catch (e: SerializationException) {
-        RoomResult.Err(RelayFailure.BAD_RESPONSE)
+        RoomResult.Err(RelayFailure.BAD_RESPONSE, detail = "unexpected response")
     }
 
     private suspend fun post(path: String): HttpResponse = withContext(Dispatchers.IO) {

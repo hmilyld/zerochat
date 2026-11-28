@@ -2,12 +2,14 @@ package com.hmilyld.zchat.core.data
 
 import com.hmilyld.zchat.core.crypto.Seat
 import com.hmilyld.zchat.core.network.ErrorCodes
+import com.hmilyld.zchat.core.network.MessagePayload
 import com.hmilyld.zchat.core.network.Frame
 import com.hmilyld.zchat.core.network.FrameType
 import com.hmilyld.zchat.core.network.RelayFailure
 import com.hmilyld.zchat.core.network.RoomGateway
 import com.hmilyld.zchat.core.network.RoomResult
 import com.hmilyld.zchat.core.network.RoomTransport
+import com.hmilyld.zchat.core.network.SessionRejectedException
 import com.hmilyld.zchat.core.network.errorCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Base64
 import java.util.UUID
@@ -66,6 +69,7 @@ class RoomRepository(
 
     fun createRoom() {
         collectJob?.cancel()
+        runCatching { transport.close() }
         resetSession()
         userLeft = false
         resumeAttempted = false
@@ -87,13 +91,14 @@ class RoomRepository(
                     _state.value = SessionState.WaitingForPeer(room.code, room.expiresAt)
                     listen(room.ticket)
                 }
-                is RoomResult.Err -> _state.value = SessionState.Failed(result.reason.toFailureReason())
+                is RoomResult.Err -> _state.value = SessionState.Failed(result.reason.toFailureReason(), result.detail)
             }
         }
     }
 
     fun joinRoom(code: String) {
         collectJob?.cancel()
+        runCatching { transport.close() }
         resetSession()
         userLeft = false
         resumeAttempted = false
@@ -114,7 +119,7 @@ class RoomRepository(
                     roomExpiresAt = room.expiresAt
                     listen(room.ticket)
                 }
-                is RoomResult.Err -> _state.value = SessionState.Failed(result.reason.toFailureReason())
+                is RoomResult.Err -> _state.value = SessionState.Failed(result.reason.toFailureReason(), result.detail)
             }
         }
     }
@@ -130,12 +135,12 @@ class RoomRepository(
             _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
             return
         }
-        val sent = runCatching { transport.send(frame) }.isSuccess
-        if (!sent) {
+        val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
+        if (runCatching { transport.send(frame) }.isFailure) {
             _state.value = SessionState.Failed(FailureReason.NETWORK)
             return
         }
-        appendMessage(fromMe = true, text = trimmed)
+        appendMessage(fromMe = true, text = trimmed, seq = seq)
     }
 
     /** 发送一张图片。UI 层负责压缩到协议上限（512 KiB 明文）。 */
@@ -147,6 +152,7 @@ class RoomRepository(
             _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
             return
         }
+        val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
         if (runCatching { transport.send(frame) }.isFailure) {
             _state.value = SessionState.Failed(FailureReason.NETWORK)
             return
@@ -159,6 +165,35 @@ class RoomRepository(
                 timestamp = System.currentTimeMillis(),
                 image = bytes,
                 imageMime = mime,
+                seq = seq,
+            )
+        }
+    }
+
+    /** 发送一个文件。UI 层负责限制到协议上限（3 MiB 明文）。 */
+    fun sendFile(name: String, mime: String, bytes: ByteArray) {
+        val active = channel ?: return
+        if (!active.isReady) return
+
+        val frame = runCatching { active.sealFile(name, mime, bytes) }.getOrElse {
+            _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
+            return
+        }
+        val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
+        if (runCatching { transport.send(frame) }.isFailure) {
+            _state.value = SessionState.Failed(FailureReason.NETWORK)
+            return
+        }
+        _messages.update { current ->
+            current + ChatMessage(
+                id = UUID.randomUUID().toString(),
+                fromMe = true,
+                text = "",
+                timestamp = System.currentTimeMillis(),
+                file = bytes,
+                fileName = name,
+                fileMime = mime,
+                seq = seq,
             )
         }
     }
@@ -183,46 +218,55 @@ class RoomRepository(
         resetSession()
     }
 
-    private fun listen(ticket: String) = startCollecting { transport.connect(ticket) }
-
-    private fun startCollecting(source: () -> Flow<Frame>) {
-        collectJob?.cancel()
-        collectJob = scope.launch {
-            var failed = false
-            try {
-                source().collect(::onFrame)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // 连接异常走同一条恢复路径，不直接判死
-                failed = true
-            }
-            recoverOrClose(failed)
-        }
-    }
+    private fun listen(ticket: String) = connectWithRecovery { transport.connect(ticket) }
 
     /**
-     * 断线后最多用 resume token 重连一次（服务端宽限 60 秒）。
-     * 对端销毁房间时状态已是 Closed，不会走到这里。
+     * 连接 + 断线恢复。
+     *
+     * 切后台、锁屏、短暂断网都会关掉 WebSocket；这里按退避反复用 resume token
+     * 重连，直到成功或次数用完。显式离开（userLeft）与房间已关闭一律不重试。
      */
-    private fun recoverOrClose(failed: Boolean) {
-        if (userLeft) return
-        if (_state.value is SessionState.Closed || _state.value is SessionState.Failed) return
+    private fun connectWithRecovery(initial: () -> Flow<Frame>) {
+        collectJob?.cancel()
+        collectJob = scope.launch {
+            var source = initial
+            var attempt = 0
 
-        val token = resumeToken
-        if (token == null) {
-            // 还没握手成功就断了：没有 resume token 可用，区分"网络错误"与"正常关闭"。
-            _state.value = if (failed) SessionState.Failed(FailureReason.NETWORK) else SessionState.Closed
-            return
+            while (true) {
+                var failed = false
+                try {
+                    source().collect(::onFrame)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: SessionRejectedException) {
+                    // 房间已销毁或凭证失效：立刻结束，不要退避重试。
+                    if (!userLeft) _state.value = SessionState.Closed
+                    return@launch
+                } catch (e: Exception) {
+                    failed = true
+                }
+
+                if (userLeft) return@launch
+                if (_state.value is SessionState.Closed || _state.value is SessionState.Failed) return@launch
+
+                val token = resumeToken
+                if (token == null) {
+                    // 还没握手成功就断了：没有 resume token 可用。
+                    _state.value = if (failed) SessionState.Failed(FailureReason.NETWORK) else SessionState.Closed
+                    return@launch
+                }
+
+                attempt += 1
+                if (attempt > MAX_RESUME_ATTEMPTS) {
+                    _state.value = SessionState.Closed
+                    return@launch
+                }
+
+                delay(RESUME_BACKOFF_MS * attempt)
+                _state.value = SessionState.Handshaking
+                source = { transport.connectResume(token) }
+            }
         }
-        if (resumeAttempted) {
-            _state.value = SessionState.Closed
-            return
-        }
-        resumeAttempted = true
-        _state.value = SessionState.Handshaking
-        collectJob = null
-        startCollecting { transport.connectResume(token) }
     }
 
     private fun onFrame(frame: Frame) {
@@ -241,12 +285,18 @@ class RoomRepository(
 
             FrameType.IMAGE -> onImageFrame(frame)
 
-            // 服务端在 resume 后要求重新握手：丢掉旧密钥，等 HELLO_OK 重建通道。
+            FrameType.FILE -> onFileFrame(frame)
+
+            FrameType.ACK -> onAck(frame)
+
+            // 服务端在 resume 后要求重新握手。这里立刻重建通道，而不是等 HELLO_OK：
+            // 对端的 KEY_INIT 可能先于本端的 HELLO_OK 到达。
             FrameType.SESSION_RESET -> {
                 channel?.destroy()
-                channel = null
+                channel = seat?.let(::createChannel)
                 handshakeStarted = false
                 _state.value = SessionState.Handshaking
+                startHandshakeIfNeeded()
             }
 
             FrameType.PEER_LEFT -> {
@@ -279,10 +329,14 @@ class RoomRepository(
             _state.value = SessionState.Failed(FailureReason.UNKNOWN)
             return
         }
-        seat = if (seatValue == 0) Seat.A else Seat.B
-        handshakeStarted = false
-        channel?.destroy()
-        channel = createChannel(seat!!)
+        val resolved = if (seatValue == 0) Seat.A else Seat.B
+        val seatChanged = seat != resolved
+        seat = resolved
+        if (channel == null || seatChanged) {
+            channel?.destroy()
+            channel = createChannel(resolved)
+            handshakeStarted = false
+        }
 
         if (frame.payload.size >= 3 + RESUME_TOKEN_BYTES) {
             resumeToken = Base64.getUrlEncoder().withoutPadding()
@@ -320,6 +374,7 @@ class RoomRepository(
             return
         }
         appendMessage(fromMe = false, text = text)
+        acknowledge(frame)
     }
 
     private fun onImageFrame(frame: Frame) {
@@ -338,6 +393,27 @@ class RoomRepository(
                 imageMime = image.mime,
             )
         }
+        acknowledge(frame)
+    }
+
+    private fun onFileFrame(frame: Frame) {
+        val active = channel ?: return
+        val file = runCatching { active.openFile(frame.payload) }.getOrElse {
+            _state.value = SessionState.Failed(FailureReason.HANDSHAKE_FAILED)
+            return
+        }
+        _messages.update { current ->
+            current + ChatMessage(
+                id = UUID.randomUUID().toString(),
+                fromMe = false,
+                text = "",
+                timestamp = System.currentTimeMillis(),
+                file = file.bytes,
+                fileName = file.name,
+                fileMime = file.mime,
+            )
+        }
+        acknowledge(frame)
     }
 
     private fun startHandshakeIfNeeded() {
@@ -357,14 +433,32 @@ class RoomRepository(
         }
     }
 
-    private fun appendMessage(fromMe: Boolean, text: String) {
+    private fun appendMessage(fromMe: Boolean, text: String, seq: Long? = null) {
         _messages.update { current ->
             current + ChatMessage(
                 id = UUID.randomUUID().toString(),
                 fromMe = fromMe,
                 text = text,
                 timestamp = System.currentTimeMillis(),
+                seq = seq,
             )
+        }
+    }
+
+    /** 告诉对端"这条我收到了"。ACK 不加密，只暴露一个计数器值。 */
+    private fun acknowledge(frame: Frame) {
+        val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
+        runCatching {
+            transport.send(Frame(FrameType.ACK, MessagePayload.encode(seq, ByteArray(0))))
+        }
+    }
+
+    private fun onAck(frame: Frame) {
+        val seq = runCatching { MessagePayload.seqOf(frame.payload) }.getOrNull() ?: return
+        _messages.update { current ->
+            current.map { message ->
+                if (message.fromMe && message.seq == seq) message.copy(read = true) else message
+            }
         }
     }
 
@@ -378,6 +472,8 @@ class RoomRepository(
 
     private companion object {
         const val RESUME_TOKEN_BYTES = 32
+        const val MAX_RESUME_ATTEMPTS = 10
+        const val RESUME_BACKOFF_MS = 2_000L
     }
 
     private fun decodeRoomId(value: String): ByteArray? = runCatching {
