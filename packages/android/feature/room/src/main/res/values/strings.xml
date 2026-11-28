@@ -34,4 +34,8 @@
     <string name="create_copied">Copied</string>
     <string name="join_label">Enter their 8-digit number</string>
     <string name="join_joining">Joining…</string>
+    <string name="theme_appearance">Appearance</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

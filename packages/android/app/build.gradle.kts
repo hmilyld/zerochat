@@ -22,8 +22,8 @@ android {
         applicationId = "com.hmilyld.zchat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "0.4.2"
+        versionCode = 19
+        versionName = "0.4.3"
 
         // 本地默认指向模拟器宿主机；用 -PzchatRelayBaseUrl=... 覆盖。
         val relayBaseUrl = providers.gradleProperty("zchatRelayBaseUrl").orNull

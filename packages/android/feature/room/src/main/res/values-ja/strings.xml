@@ -34,4 +34,8 @@
     <string name="create_copied">コピーしました</string>
     <string name="join_label">相手の 8 桁の数字を入力</string>
     <string name="join_joining">参加中…</string>
+    <string name="theme_appearance">外観</string>
+    <string name="theme_system">システムに従う</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
 </resources>

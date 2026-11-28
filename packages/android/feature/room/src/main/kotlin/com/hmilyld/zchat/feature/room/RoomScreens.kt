@@ -3,6 +3,7 @@ package com.hmilyld.zchat.feature.room
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -39,14 +42,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hmilyld.zchat.core.data.FailureReason
 import com.hmilyld.zchat.core.data.SessionState
+import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.core.designsystem.CodeText
 import com.hmilyld.zchat.core.designsystem.SegmentedCodeInput
 import com.hmilyld.zchat.core.designsystem.Spacing
@@ -58,6 +66,8 @@ import kotlinx.coroutines.delay
 fun HomeScreen(
     onCreate: () -> Unit,
     onJoin: () -> Unit,
+    themeMode: ThemeMode,
+    onThemeSelect: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
     debugInfo: String? = null,
 ) {
@@ -72,7 +82,7 @@ fun HomeScreen(
                 .padding(horizontal = Spacing.xl),
         ) {
             Spacer(Modifier.height(Spacing.sm))
-            Wordmark()
+            Wordmark(themeMode = themeMode, onThemeSelect = onThemeSelect)
 
             Spacer(Modifier.weight(1f))
 
@@ -136,8 +146,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Wordmark() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Wordmark(themeMode: ThemeMode, onThemeSelect: (ThemeMode) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             modifier = Modifier
                 .size(22.dp)
@@ -156,7 +169,68 @@ private fun Wordmark() {
             text = "ZeroChat",
             style = MaterialTheme.typography.titleSmall,
         )
+        Spacer(Modifier.weight(1f))
+        ThemeToggle(current = themeMode, onSelect = onThemeSelect)
     }
+}
+
+/** 明暗选择：一个对比度图标 + 三项菜单，默认跟随系统。 */
+@Composable
+private fun ThemeToggle(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val appearance = stringResource(R.string.theme_appearance)
+
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(Touch.min)) {
+            Canvas(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clearAndSetSemantics { contentDescription = appearance },
+            ) {
+                val strokeWidth = 1.4.dp.toPx()
+                val radius = size.minDimension / 2f - strokeWidth / 2f
+                val center = Offset(size.width / 2f, size.height / 2f)
+                drawCircle(
+                    color = colors.onSurfaceVariant,
+                    radius = radius,
+                    style = Stroke(width = strokeWidth),
+                )
+                drawArc(
+                    color = colors.onSurfaceVariant,
+                    startAngle = 90f,
+                    sweepAngle = 180f,
+                    useCenter = true,
+                    topLeft = Offset(center.x - radius, center.y - radius),
+                    size = Size(radius * 2f, radius * 2f),
+                )
+            }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            ThemeMode.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(themeLabel(option))) },
+                    leadingIcon = {
+                        Text(
+                            text = if (option == current) "✓" else "",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.primary,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun themeLabel(mode: ThemeMode): Int = when (mode) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
 }
 
 @Composable

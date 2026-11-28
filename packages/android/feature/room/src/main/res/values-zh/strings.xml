@@ -34,4 +34,8 @@
     <string name="create_copied">已复制</string>
     <string name="join_label">输入对方的 8 位数字</string>
     <string name="join_joining">正在加入…</string>
+    <string name="theme_appearance">外观</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
 </resources>

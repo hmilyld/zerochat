@@ -16,6 +16,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.hmilyld.zchat.BuildConfig
 import com.hmilyld.zchat.core.crypto.Zc1
 import com.hmilyld.zchat.core.data.RoomRepository
+import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.core.data.SessionState
 import com.hmilyld.zchat.feature.chat.ChatScreen
 import com.hmilyld.zchat.feature.chat.LeaveRoomDialog
@@ -38,7 +39,11 @@ data object JoinRoomRoute : NavKey
 data class ChatRoute(val code: String) : NavKey
 
 @Composable
-fun ZeroChatNav(repository: RoomRepository) {
+fun ZeroChatNav(
+    repository: RoomRepository,
+    themeMode: ThemeMode,
+    onThemeSelect: (ThemeMode) -> Unit,
+) {
     val viewModel: RoomViewModel = viewModel(factory = RoomViewModel.factory(repository))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val code by viewModel.code.collectAsStateWithLifecycle()
@@ -92,6 +97,8 @@ fun ZeroChatNav(repository: RoomRepository) {
         entryProvider = entryProvider {
             entry<HomeRoute> {
                 HomeScreen(
+                    themeMode = themeMode,
+                    onThemeSelect = onThemeSelect,
                     onCreate = {
                         viewModel.createRoom()
                         backStack.add(CreateRoomRoute)

@@ -34,4 +34,8 @@
     <string name="create_copied">Скопировано</string>
     <string name="join_label">Введите 8-значное число</string>
     <string name="join_joining">Входим…</string>
+    <string name="theme_appearance">Оформление</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
 </resources>

@@ -5,18 +5,24 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import com.hmilyld.zchat.core.data.RoomRepository
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.core.designsystem.ZeroChatTheme
 import com.hmilyld.zchat.nav.ZeroChatNav
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private val repository: RoomRepository
-        get() = (application as ZcApp).container.roomRepository
+    private val container get() = (application as ZcApp).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,13 +32,38 @@ class MainActivity : ComponentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE,
         )
         enableEdgeToEdge()
+
         setContent {
-            ZeroChatTheme {
+            val scope = rememberCoroutineScope()
+            val themeMode by container.themeRepository.themeMode
+                .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+
+            // 系统栏图标跟随应用内主题，而不是系统主题。
+            LaunchedEffect(darkTheme) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+
+            ZeroChatTheme(darkTheme = darkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    ZeroChatNav(repository)
+                    ZeroChatNav(
+                        repository = container.roomRepository,
+                        themeMode = themeMode,
+                        onThemeSelect = { selected ->
+                            scope.launch { container.themeRepository.setThemeMode(selected) }
+                        },
+                    )
                 }
             }
         }

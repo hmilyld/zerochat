@@ -3,6 +3,7 @@ package com.hmilyld.zchat
 import android.app.Application
 import android.content.Context
 import com.hmilyld.zchat.core.data.RoomRepository
+import com.hmilyld.zchat.core.data.ThemeRepository
 import com.hmilyld.zchat.core.network.OkHttpRoomTransport
 import com.hmilyld.zchat.core.network.RelayApi
 import com.hmilyld.zchat.core.network.RoomGateway
@@ -35,6 +36,8 @@ class AppContainer(context: Context) {
     val transport: RoomTransport = OkHttpRoomTransport(httpClient, baseUrl)
 
     val roomRepository: RoomRepository = RoomRepository(gateway, transport, appScope)
+
+    val themeRepository: ThemeRepository = ThemeRepository(context.applicationContext)
 
     @Suppress("unused")
     private val contextRef = context.applicationContext
