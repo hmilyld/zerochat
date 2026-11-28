@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -111,12 +113,20 @@ fun CreateRoomScreen(
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(24.dp))
+                    // 屏幕阅读器按位朗读，避免把 "48213907" 读成一个整数。
+                    val spokenCode = stringResource(
+                        R.string.create_code_a11y,
+                        code?.toCharArray()?.joinToString(" ") ?: "",
+                    )
                     Text(
                         text = code ?: stringResource(R.string.create_code_placeholder),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 40.sp,
                         letterSpacing = 6.sp,
                         color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clearAndSetSemantics {
+                            contentDescription = spokenCode
+                        },
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(

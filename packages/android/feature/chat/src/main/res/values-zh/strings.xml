@@ -14,6 +14,8 @@
     <string name="chat_image_pick">图片</string>
     <string name="chat_image_compressing">处理中…</string>
     <string name="chat_image_description">加密图片</string>
+    <string name="chat_attach">附件</string>
+    <string name="chat_take_photo">拍照</string>
     <string name="chat_locked">正在等待安全通道…</string>
 
     <string name="chat_error_room_not_found">房间码不存在。</string>

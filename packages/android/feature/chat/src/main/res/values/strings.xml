@@ -14,6 +14,8 @@
     <string name="chat_image_pick">Image</string>
     <string name="chat_image_compressing">Preparing…</string>
     <string name="chat_image_description">Encrypted image</string>
+    <string name="chat_attach">Attach</string>
+    <string name="chat_take_photo">Camera</string>
     <string name="chat_locked">Waiting for the secure channel…</string>
 
     <string name="chat_error_room_not_found">No room with that code.</string>

@@ -10,6 +10,7 @@
     <string name="create_code_placeholder">--------</string>
     <string name="create_creating">正在创建房间…</string>
     <string name="create_remaining">剩余 %1$d 秒</string>
+    <string name="create_code_a11y">房间码 %1$s</string>
 
     <string name="join_title">输入 8 位数字</string>
     <string name="join_hint">请对方把房间码念给你。</string>

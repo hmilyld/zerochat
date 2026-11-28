@@ -10,6 +10,7 @@
     <string name="create_code_placeholder">--------</string>
     <string name="create_creating">Creating room…</string>
     <string name="create_remaining">%1$d s left</string>
+    <string name="create_code_a11y">Room code %1$s</string>
 
     <string name="join_title">Enter the 8-digit code</string>
     <string name="join_hint">Ask the other person to read the code out loud.</string>

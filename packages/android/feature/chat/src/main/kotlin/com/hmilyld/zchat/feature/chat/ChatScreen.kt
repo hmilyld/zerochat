@@ -1,6 +1,7 @@
 package com.hmilyld.zchat.feature.chat
 
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +21,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,12 +51,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import com.hmilyld.zchat.core.data.ChatMessage
 import com.hmilyld.zchat.core.data.FailureReason
 import com.hmilyld.zchat.core.data.SessionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 @Composable
 fun ChatScreen(
@@ -70,9 +75,9 @@ fun ChatScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var compressing by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val deliver: (Uri) -> Unit = { uri ->
         compressing = true
         scope.launch {
             val image = ImageCompressor.compress(context, uri)
@@ -81,6 +86,24 @@ fun ChatScreen(
                 onSendImage(image.bytes, image.mime, image.width, image.height)
             }
         }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) deliver(uri)
+    }
+
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val uri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && uri != null) deliver(uri)
+    }
+
+    val launchCamera: () -> Unit = {
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = File.createTempFile("shot-", ".jpg", dir)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        pendingCameraUri = uri
+        camera.launch(uri)
     }
 
     LaunchedEffect(messages.size) {
@@ -111,11 +134,12 @@ fun ChatScreen(
             InputBar(
                 ready = ready,
                 compressing = compressing,
-                onPickImage = {
+                onPickGallery = {
                     picker.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                     )
                 },
+                onTakePhoto = launchCamera,
                 onSend = onSend,
             )
         }
@@ -228,10 +252,12 @@ private fun ImageBubble(bytes: ByteArray) {
 private fun InputBar(
     ready: Boolean,
     compressing: Boolean,
-    onPickImage: () -> Unit,
+    onPickGallery: () -> Unit,
+    onTakePhoto: () -> Unit,
     onSend: (String) -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier
@@ -239,12 +265,30 @@ private fun InputBar(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onPickImage, enabled = ready && !compressing) {
-            Text(
-                stringResource(
-                    if (compressing) R.string.chat_image_compressing else R.string.chat_image_pick,
-                ),
-            )
+        Box {
+            TextButton(onClick = { menuOpen = true }, enabled = ready && !compressing) {
+                Text(
+                    stringResource(
+                        if (compressing) R.string.chat_image_compressing else R.string.chat_attach,
+                    ),
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_image_pick)) },
+                    onClick = {
+                        menuOpen = false
+                        onPickGallery()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_take_photo)) },
+                    onClick = {
+                        menuOpen = false
+                        onTakePhoto()
+                    },
+                )
+            }
         }
         OutlinedTextField(
             value = draft,
