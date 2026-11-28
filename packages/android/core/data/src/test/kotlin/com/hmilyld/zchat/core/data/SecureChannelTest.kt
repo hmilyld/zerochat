@@ -34,6 +34,20 @@ class SecureChannelTest {
     }
 
     @Test
+    fun `images round trip with their typed header`() {
+        val (a, b) = handshake()
+        val bytes = ByteArray(96) { (it * 3).toByte() }
+
+        val frame = a.sealImage("image/webp", 320, 240, bytes)
+        val decoded = b.openImage(frame.payload)
+
+        assertEquals("image/webp", decoded.mime)
+        assertEquals(320, decoded.width)
+        assertEquals(240, decoded.height)
+        assertTrue(bytes.contentEquals(decoded.bytes))
+    }
+
+    @Test
     fun `each direction uses its own sequence, starting at zero`() {
         val (a, b) = handshake()
         val first = a.sealText("one")

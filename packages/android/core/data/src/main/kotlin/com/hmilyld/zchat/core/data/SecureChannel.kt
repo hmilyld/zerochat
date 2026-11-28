@@ -79,6 +79,22 @@ class SecureChannel(
         return Payload.decodeText(plaintext)
     }
 
+    fun sealImage(mime: String, width: Int, height: Int, bytes: ByteArray): Frame {
+        val sealer = sealer ?: throw HandshakeFailure("channel not ready")
+        val sealed = sealer.seal(Zc1.TYPE_IMAGE, Payload.encodeImage(mime, width, height, bytes))
+        return Frame(FrameType.IMAGE, MessagePayload.encode(sealed.seq, sealed.ciphertext))
+    }
+
+    fun openImage(payload: ByteArray): Payload.Decoded.Image {
+        val opener = opener ?: throw HandshakeFailure("channel not ready")
+        val plaintext = opener.open(
+            Zc1.TYPE_IMAGE,
+            MessagePayload.seqOf(payload),
+            MessagePayload.ciphertextOf(payload),
+        )
+        return Payload.decodeImage(plaintext)
+    }
+
     fun destroy() {
         keys?.destroy()
         sealer?.destroy()

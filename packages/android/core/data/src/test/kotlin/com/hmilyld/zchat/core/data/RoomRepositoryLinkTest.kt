@@ -29,6 +29,8 @@ class RoomRepositoryLinkTest {
         var peer: LinkedTransport? = null
         var closed = false
 
+        override fun connectResume(token: String): Flow<Frame> = connect(token)
+
         override fun connect(ticket: String): Flow<Frame> = inbound.asSharedFlow()
 
         override fun send(frame: Frame) {
@@ -102,6 +104,14 @@ class RoomRepositoryLinkTest {
         // 发送方本地也要有一条
         assertEquals(2, a.messages.value.size)
         assertTrue(a.messages.value.first().fromMe)
+
+        val picture = ByteArray(128) { (it * 2).toByte() }
+        a.sendImage(picture, "image/webp", 200, 100)
+        repeat(4) { runCurrent() }
+
+        val receivedImage = b.messages.value.last()
+        assertEquals("image/webp", receivedImage.imageMime)
+        assertTrue(picture.contentEquals(receivedImage.image))
     }
 
     private fun helloOk(seat: Int, peerPresent: Boolean): Frame =

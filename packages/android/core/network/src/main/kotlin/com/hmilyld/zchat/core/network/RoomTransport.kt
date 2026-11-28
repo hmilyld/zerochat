@@ -17,6 +17,9 @@ interface RoomTransport {
     /** 连接后立即发送 HELLO，随后把收到的帧逐条发射出去。 */
     fun connect(ticket: String): Flow<Frame>
 
+    /** 断线后 60 秒内用 HELLO_OK 下发的 resume token 恢复座位。 */
+    fun connectResume(token: String): Flow<Frame>
+
     /** 未连接或发送缓冲满时抛 [TransportException]，由调用方视为断开。 */
     fun send(frame: Frame)
 
@@ -41,9 +44,13 @@ class OkHttpRoomTransport(
     @Volatile
     private var socket: WebSocket? = null
 
-    override fun connect(ticket: String): Flow<Frame> = callbackFlow {
+    override fun connect(ticket: String): Flow<Frame> = open("ticket=$ticket")
+
+    override fun connectResume(token: String): Flow<Frame> = open("resume=$token")
+
+    private fun open(query: String): Flow<Frame> = callbackFlow {
         val request = Request.Builder()
-            .url("$wsBase?ticket=$ticket")
+            .url("$wsBase?$query")
             .build()
 
         val listener = object : WebSocketListener() {

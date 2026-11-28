@@ -39,6 +39,8 @@ class RoomRepositoryTest {
         var connectedTicket: String? = null
         var closed = false
 
+        override fun connectResume(token: String): Flow<Frame> = connect(token)
+
         override fun connect(ticket: String): Flow<Frame> {
             connectedTicket = ticket
             return inbound.asSharedFlow()
@@ -102,6 +104,25 @@ class RoomRepositoryTest {
 
         assertEquals(SessionState.Failed(FailureReason.ROOM_FULL), repo.state.value)
         assertEquals(null, transport.connectedTicket)
+    }
+
+    @Test
+    fun `session reset discards the old channel and starts a fresh handshake`() = runTest {
+        val transport = FakeTransport()
+        val repo = RoomRepository(FakeGateway(RoomResult.Ok(created)), transport, backgroundScope)
+
+        repo.createRoom()
+        runCurrent()
+        transport.emit(Frame(FrameType.HELLO_OK, byteArrayOf(1, 0, 1)))
+        runCurrent()
+        assertEquals(1, transport.sent.count { it.type == FrameType.KEY_INIT })
+
+        transport.emit(Frame(FrameType.SESSION_RESET, ByteArray(0)))
+        runCurrent()
+        transport.emit(Frame(FrameType.HELLO_OK, byteArrayOf(1, 0, 1)))
+        runCurrent()
+
+        assertEquals(2, transport.sent.count { it.type == FrameType.KEY_INIT })
     }
 
     @Test
