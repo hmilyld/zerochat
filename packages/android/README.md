@@ -64,7 +64,9 @@ sdk.dir=/path/to/Android/Sdk
 node ../../docs/vectors/generate.mjs
 ```
 
-未实现（按 `docs/ANDROID-PLAN.md` 推进）：M2 房间生命周期与 relay、M3 帧编解码与实时消息、M4 体验无障碍、M5 测试与发布。
+**M2 完成**：relay（`packages/relay`）、帧编解码、HTTP/WS 客户端、`RoomRepository`、ViewModel 与三个页面已接通；`RelayEndToEndTest` 会启动真实 relay 跑完整生命周期。
+
+未实现（按 `docs/ANDROID-PLAN.md` 推进）：M3 加密握手与消息收发、M4 体验无障碍、M5 测试与发布。
 
 ## 注意
 
