@@ -1,0 +1,144 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { WebSocketServer } from 'ws';
+import { RoomService } from './room-service.ts';
+import { SlidingWindowLimiter } from './ratelimit.ts';
+import { FrameType } from './protocol.ts';
+
+export interface RelayOptions {
+  /** 部署在反代之后时置 true，从 X-Forwarded-For 取客户端 IP。 */
+  trustProxy?: boolean;
+  /** 仅测试用：覆盖三个限流阈值。 */
+  limits?: { create?: number; join?: number; connect?: number };
+}
+
+function json(res: ServerResponse, status: number, body: unknown): void {
+  const payload = Buffer.from(JSON.stringify(body));
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': String(payload.length),
+    'cache-control': 'no-store',
+  });
+  res.end(payload);
+}
+
+export function createRelay(options: RelayOptions = {}) {
+  const rooms = new RoomService();
+
+  const createLimiter = new SlidingWindowLimiter(options.limits?.create ?? 3, 60_000);
+  const joinLimiter = new SlidingWindowLimiter(options.limits?.join ?? 10, 60_000);
+  const connectLimiter = new SlidingWindowLimiter(options.limits?.connect ?? 20, 60_000);
+
+  const clientIp = (req: IncomingMessage): string => {
+    if (options.trustProxy) {
+      const header = req.headers['x-forwarded-for'];
+      const first = Array.isArray(header) ? header[0] : header;
+      const value = first?.split(',')[0]?.trim();
+      if (value) return value;
+    }
+    return req.socket.remoteAddress ?? 'unknown';
+  };
+
+  const server = createServer((req, res) => {
+    void handleHttp(req, res);
+  });
+
+  async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const url = new URL(req.url ?? '/', 'http://relay');
+    const ip = clientIp(req);
+
+    if (req.method === 'GET' && url.pathname === '/v1/health') {
+      json(res, 200, { status: 'ok', rooms: rooms.roomCount });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/v1/rooms') {
+      const limit = createLimiter.take(ip);
+      if (!limit.allowed) {
+        res.setHeader('retry-after', String(limit.retryAfterSec));
+        json(res, 429, { error: 'RATE_LIMITED' });
+        return;
+      }
+      const created = rooms.createRoom();
+      if (!created) {
+        json(res, 503, { error: 'SERVER_BUSY' });
+        return;
+      }
+      json(res, 201, created);
+      return;
+    }
+
+    const joinMatch = /^\/v1\/rooms\/(\d{8})\/join$/.exec(url.pathname);
+    if (req.method === 'POST' && joinMatch) {
+      const limit = joinLimiter.take(ip);
+      if (!limit.allowed) {
+        res.setHeader('retry-after', String(limit.retryAfterSec));
+        json(res, 429, { error: 'RATE_LIMITED' });
+        return;
+      }
+      const result = rooms.join(joinMatch[1] as string);
+      if (result.ok) {
+        json(res, 200, { roomId: result.roomId, ticket: result.ticket, expiresAt: result.expiresAt });
+        return;
+      }
+      const status =
+        result.error === 'ROOM_FULL' ? 409 : result.error === 'ROOM_EXPIRED' ? 410 : 404;
+      json(res, status, { error: result.error });
+      return;
+    }
+
+    json(res, 404, { error: 'NOT_FOUND' });
+  }
+
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
+
+  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const url = new URL(req.url ?? '/', 'http://relay');
+    if (url.pathname !== '/v1/ws') {
+      socket.destroy();
+      return;
+    }
+
+    const ip = clientIp(req);
+    if (!connectLimiter.take(ip).allowed) {
+      socket.destroy();
+      return;
+    }
+
+    const ticket = url.searchParams.get('ticket');
+    const resume = url.searchParams.get('resume');
+    const redeemed = ticket
+      ? rooms.redeemTicket(ticket)
+      : resume
+        ? rooms.redeemResume(resume)
+        : null;
+
+    if (!redeemed) {
+      socket.destroy();
+      return;
+    }
+
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      rooms.attach(ws, redeemed.room, redeemed.seat, resume !== null);
+
+      ws.on('message', (data, isBinary) => {
+        if (!isBinary) {
+          ws.close(1003, 'binary frames only');
+          return;
+        }
+        rooms.handleFrame(ws, Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer));
+      });
+      ws.on('close', () => rooms.handleClose(ws));
+      ws.on('error', () => rooms.handleClose(ws));
+    });
+  });
+
+  async function close(): Promise<void> {
+    rooms.dispose();
+    for (const client of wss.clients) client.terminate();
+    await new Promise<void>((resolve) => wss.close(() => resolve()));
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+
+  return { server, rooms, close, frameTypes: FrameType };
+}

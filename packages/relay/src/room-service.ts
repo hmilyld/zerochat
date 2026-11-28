@@ -1,0 +1,363 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import { WebSocket } from 'ws';
+import {
+  CloseReason,
+  ErrorCode,
+  FrameType,
+  errorFrame,
+  helloOk,
+  isRelayType,
+  peerJoined,
+  peerLeft,
+  roomClosed,
+  sessionReset,
+} from './protocol.ts';
+
+export type Seat = 0 | 1;
+export type RoomState = 'WAITING' | 'ACTIVE' | 'DISCONNECTED' | 'DESTROYED';
+
+const WAITING_MS = 60_000;
+const IDLE_MS = 15 * 60_000;
+const GRACE_MS = 60_000;
+const TICKET_MS = 30_000;
+const RESUME_MS = 60_000;
+const HELLO_TIMEOUT_MS = 5_000;
+const MAX_CODE_ATTEMPTS = 5;
+
+interface Room {
+  roomId: string;
+  code: string;
+  createdAt: number;
+  expiresAt: number;
+  state: RoomState;
+  sockets: [WebSocket | null, WebSocket | null];
+  everAttached: [boolean, boolean];
+  pendingSeat: [boolean, boolean];
+  lastActivity: number;
+  waitingTimer?: NodeJS.Timeout;
+  idleTimer?: NodeJS.Timeout;
+  graceTimers: [NodeJS.Timeout | null, NodeJS.Timeout | null];
+}
+
+interface TicketRecord {
+  roomId: string;
+  seat: Seat;
+  expiresAt: number;
+}
+
+interface ResumeRecord {
+  roomId: string;
+  seat: Seat;
+  expiresAt: number;
+}
+
+interface Context {
+  roomId: string;
+  seat: Seat;
+  helloDone: boolean;
+  helloTimer?: NodeJS.Timeout;
+}
+
+export type JoinResult =
+  | { ok: true; roomId: string; ticket: string; expiresAt: number }
+  | { ok: false; error: 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'ROOM_EXPIRED' };
+
+export type CreateResult = { code: string; roomId: string; ticket: string; expiresAt: number };
+
+/**
+ * 房间状态机 + 盲转发（`docs/BACKEND-CHANGES.md` §2–§3）。
+ *
+ * 三条不可妥协的规则：
+ * 1. 服务端从不存消息，也不解析 0x10–0x30 的 payload；
+ * 2. 每个房间最多两个连接，第三个无论凭证是否有效都拒绝；
+ * 3. 任何销毁路径都必须广播 ROOM_CLOSED 并关闭连接，避免半开。
+ */
+export class RoomService {
+  private readonly rooms = new Map<string, Room>();
+  private readonly byCode = new Map<string, string>();
+  private readonly tickets = new Map<string, TicketRecord>();
+  private readonly resumes = new Map<string, ResumeRecord>();
+  private readonly contexts = new Map<WebSocket, Context>();
+
+  get roomCount(): number {
+    return this.rooms.size;
+  }
+
+  createRoom(): CreateResult | null {
+    let code: string | undefined;
+    for (let i = 0; i < MAX_CODE_ATTEMPTS; i++) {
+      const candidate = String(randomInt(0, 100_000_000)).padStart(8, '0');
+      if (!this.byCode.has(candidate)) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) return null;
+
+    const now = Date.now();
+    const roomId = randomBytes(16).toString('base64url');
+    const room: Room = {
+      roomId,
+      code,
+      createdAt: now,
+      expiresAt: now + WAITING_MS,
+      state: 'WAITING',
+      sockets: [null, null],
+      everAttached: [false, false],
+      pendingSeat: [false, false],
+      lastActivity: now,
+      graceTimers: [null, null],
+    };
+
+    this.rooms.set(roomId, room);
+    this.byCode.set(code, roomId);
+    room.waitingTimer = setTimeout(
+      () => this.destroy(room, CloseReason.WAITING_TIMEOUT),
+      WAITING_MS,
+    );
+    room.waitingTimer.unref();
+
+    return { code, roomId, ticket: this.issueTicket(room, 0), expiresAt: room.expiresAt };
+  }
+
+  join(rawCode: string): JoinResult {
+    const roomId = this.byCode.get(rawCode);
+    if (!roomId) return { ok: false, error: 'ROOM_NOT_FOUND' };
+
+    const room = this.rooms.get(roomId);
+    if (!room || room.state === 'DESTROYED') return { ok: false, error: 'ROOM_NOT_FOUND' };
+
+    if (room.everAttached[1] || room.pendingSeat[1]) return { ok: false, error: 'ROOM_FULL' };
+
+    if (Date.now() > room.expiresAt && room.state === 'WAITING') {
+      this.destroy(room, CloseReason.EXPIRED);
+      return { ok: false, error: 'ROOM_EXPIRED' };
+    }
+
+    return {
+      ok: true,
+      roomId: room.roomId,
+      ticket: this.issueTicket(room, 1),
+      expiresAt: room.expiresAt,
+    };
+  }
+
+  /** HTTP 层换到 ticket 后调用；返回 null 表示 ticket 无效。 */
+  redeemTicket(token: string): { room: Room; seat: Seat } | null {
+    const record = this.tickets.get(token);
+    if (!record) return null;
+    this.tickets.delete(token);
+    if (record.expiresAt < Date.now()) return null;
+
+    const room = this.rooms.get(record.roomId);
+    if (!room || room.state === 'DESTROYED') return null;
+
+    room.pendingSeat[record.seat] = false;
+    if (room.sockets[record.seat] || room.everAttached[record.seat]) return null;
+    return { room, seat: record.seat };
+  }
+
+  redeemResume(token: string): { room: Room; seat: Seat } | null {
+    const record = this.resumes.get(token);
+    if (!record) return null;
+    this.resumes.delete(token);
+    if (record.expiresAt < Date.now()) return null;
+
+    const room = this.rooms.get(record.roomId);
+    if (!room || room.state === 'DESTROYED') return null;
+    return { room, seat: record.seat };
+  }
+
+  /** 连接建立后立即调用；此时还没有 HELLO。 */
+  attach(ws: WebSocket, room: Room, seat: Seat, resumed = false): void {
+    room.sockets[seat] = ws;
+    room.everAttached[seat] = true;
+
+    const context: Context = { roomId: room.roomId, seat, helloDone: false };
+    context.helloTimer = setTimeout(() => {
+      this.send(ws, errorFrame(ErrorCode.PROTOCOL));
+      ws.close(1008, 'hello timeout');
+    }, HELLO_TIMEOUT_MS);
+    context.helloTimer.unref();
+    this.contexts.set(ws, context);
+
+    if (resumed) {
+      this.clearGrace(room, seat);
+      if (room.state === 'DISCONNECTED') room.state = 'ACTIVE';
+      this.send(ws, sessionReset());
+      const other = room.sockets[1 - seat];
+      if (other) this.send(other, sessionReset());
+    }
+  }
+
+  /** 处理一条完整的 WebSocket 消息。帧格式见 `docs/PROTOCOL.md` §2。 */
+  handleFrame(ws: WebSocket, data: Buffer): void {
+    const context = this.contexts.get(ws);
+    if (!context) {
+      ws.close(1008, 'unknown connection');
+      return;
+    }
+    const room = this.rooms.get(context.roomId);
+    if (!room || room.state === 'DESTROYED') {
+      ws.close(1000, 'room gone');
+      return;
+    }
+
+    if (data.length < 2 || data[0] !== 1) {
+      this.fail(ws, room, ErrorCode.PROTOCOL);
+      return;
+    }
+
+    const type = data[1] as number;
+
+    if (!context.helloDone) {
+      if (type !== FrameType.HELLO || data.length < 4) {
+        this.fail(ws, room, ErrorCode.PROTOCOL);
+        return;
+      }
+      const minVersion = data[2] as number;
+      const version = data[3] as number;
+      if (minVersion > 1 || version < 1) {
+        this.send(ws, Buffer.from([1, FrameType.UNSUPPORTED_VERSION, 1, 1]));
+        ws.close(1002, 'unsupported version');
+        return;
+      }
+      context.helloDone = true;
+      if (context.helloTimer) clearTimeout(context.helloTimer);
+
+      const otherSeat = (1 - context.seat) as Seat;
+      const other = room.sockets[otherSeat];
+      const resumeToken = this.issueResume(room, context.seat);
+      this.send(ws, helloOk(context.seat, other !== null, resumeToken));
+
+      if (other) this.send(other, peerJoined(context.seat));
+      if (room.sockets[0] && room.sockets[1] && room.state === 'WAITING') {
+        room.state = 'ACTIVE';
+        if (room.waitingTimer) clearTimeout(room.waitingTimer);
+        room.waitingTimer = undefined;
+        this.touch(room);
+      }
+      return;
+    }
+
+    if (type === FrameType.BYE) {
+      this.destroy(room, CloseReason.DESTROYED_BY_PEER);
+      return;
+    }
+
+    if (isRelayType(type)) {
+      const other = room.sockets[1 - context.seat];
+      if (other) {
+        this.touch(room);
+        // 原样转发：不解析、不记录 payload。
+        this.send(other, data);
+      }
+      return;
+    }
+
+    this.fail(ws, room, ErrorCode.PROTOCOL);
+  }
+
+  handleClose(ws: WebSocket): void {
+    const context = this.contexts.get(ws);
+    this.contexts.delete(ws);
+    if (!context) return;
+
+    const room = this.rooms.get(context.roomId);
+    if (!room || room.state === 'DESTROYED') return;
+
+    if (room.sockets[context.seat] === ws) room.sockets[context.seat] = null;
+    if (context.helloTimer) clearTimeout(context.helloTimer);
+
+    const other = room.sockets[1 - context.seat];
+    if (other) this.send(other, peerLeft(context.seat, 2));
+
+    if (!room.sockets[0] && !room.sockets[1]) {
+      this.destroy(room, CloseReason.BOTH_OFFLINE);
+      return;
+    }
+
+    room.state = 'DISCONNECTED';
+    this.clearGrace(room, context.seat);
+    const timer = setTimeout(() => {
+      if (!room.sockets[context.seat]) this.destroy(room, CloseReason.EXPIRED);
+    }, GRACE_MS);
+    timer.unref();
+    room.graceTimers[context.seat] = timer;
+  }
+
+  /** 关闭整个服务时清理所有定时器，避免测试进程挂住。 */
+  dispose(): void {
+    for (const room of [...this.rooms.values()]) {
+      this.destroy(room, CloseReason.BOTH_OFFLINE);
+    }
+    this.tickets.clear();
+    this.resumes.clear();
+    this.contexts.clear();
+  }
+
+  private issueTicket(room: Room, seat: Seat): string {
+    const token = randomBytes(32).toString('base64url');
+    this.tickets.set(token, { roomId: room.roomId, seat, expiresAt: Date.now() + TICKET_MS });
+    room.pendingSeat[seat] = true;
+    return token;
+  }
+
+  private issueResume(room: Room, seat: Seat): Buffer {
+    const token = randomBytes(32);
+    this.resumes.set(token.toString('base64url'), {
+      roomId: room.roomId,
+      seat,
+      expiresAt: Date.now() + RESUME_MS,
+    });
+    return token;
+  }
+
+  private touch(room: Room): void {
+    room.lastActivity = Date.now();
+    if (room.idleTimer) clearTimeout(room.idleTimer);
+    room.idleTimer = setTimeout(() => this.destroy(room, CloseReason.EXPIRED), IDLE_MS);
+    room.idleTimer.unref();
+  }
+
+  private clearGrace(room: Room, seat: Seat): void {
+    const timer = room.graceTimers[seat];
+    if (timer) clearTimeout(timer);
+    room.graceTimers[seat] = null;
+  }
+
+  private fail(ws: WebSocket, room: Room, code: number): void {
+    this.send(ws, errorFrame(code));
+    this.destroy(room, CloseReason.DESTROYED_BY_PEER);
+    ws.close(1008, 'protocol error');
+  }
+
+  private send(ws: WebSocket, frameData: Buffer): void {
+    if (ws.readyState === WebSocket.OPEN) ws.send(frameData);
+  }
+
+  private destroy(room: Room, reason: number): void {
+    if (room.state === 'DESTROYED') return;
+    room.state = 'DESTROYED';
+
+    if (room.waitingTimer) clearTimeout(room.waitingTimer);
+    if (room.idleTimer) clearTimeout(room.idleTimer);
+    this.clearGrace(room, 0);
+    this.clearGrace(room, 1);
+    room.waitingTimer = undefined;
+    room.idleTimer = undefined;
+
+    this.byCode.delete(room.code);
+    this.rooms.delete(room.roomId);
+
+    for (const socket of room.sockets) {
+      if (!socket) continue;
+      this.contexts.delete(socket);
+      if (socket.readyState === WebSocket.OPEN) {
+        this.send(socket, roomClosed(reason));
+        socket.close(1000, 'room closed');
+      }
+    }
+    room.sockets = [null, null];
+  }
+}

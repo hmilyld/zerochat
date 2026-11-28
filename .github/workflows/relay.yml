@@ -1,0 +1,38 @@
+name: Relay
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/relay/**'
+      - 'pnpm-workspace.yaml'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/relay.yml'
+  pull_request:
+    paths:
+      - 'packages/relay/**'
+      - 'pnpm-workspace.yaml'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/relay.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pnpm
+        run: npm install -g pnpm@10
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm --filter @zerochat/relay typecheck
+
+      - name: End-to-end smoke test
+        run: pnpm --filter @zerochat/relay smoke
