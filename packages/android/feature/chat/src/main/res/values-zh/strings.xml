@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="chat_title">房间 %1$s</string>
-    <string name="chat_placeholder">握手与消息收发将在 M1–M3 接入。</string>
-    <string name="action_back">返回</string>
+    <string name="chat_idle">就绪</string>
+    <string name="chat_connecting">正在连接…</string>
+    <string name="chat_waiting_peer">正在等待对方加入…</string>
+    <string name="chat_handshaking">正在建立安全通道…</string>
+    <string name="chat_ready">安全通道已建立</string>
+    <string name="chat_closed">房间已关闭</string>
+    <string name="chat_leave">退出并销毁房间</string>
+    <string name="chat_sas_label">安全码 %1$s</string>
+
+    <string name="chat_error_room_not_found">房间码不存在。</string>
+    <string name="chat_error_room_full">房间里已经有两个人了。</string>
+    <string name="chat_error_room_expired">房间已过期。</string>
+    <string name="chat_error_rate_limited">尝试太频繁，请稍等。</string>
+    <string name="chat_error_network">网络不可用。</string>
+    <string name="chat_error_handshake">安全握手失败。</string>
+    <string name="chat_error_unknown">出了点问题。</string>
 </resources>

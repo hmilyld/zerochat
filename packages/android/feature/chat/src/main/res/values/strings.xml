@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="chat_title">Room %1$s</string>
-    <string name="chat_placeholder">Handshake and messaging arrive in M1–M3.</string>
-    <string name="action_back">Back</string>
+    <string name="chat_idle">Ready</string>
+    <string name="chat_connecting">Connecting…</string>
+    <string name="chat_waiting_peer">Waiting for the other person…</string>
+    <string name="chat_handshaking">Establishing the secure channel…</string>
+    <string name="chat_ready">Secure channel ready</string>
+    <string name="chat_closed">Room closed</string>
+    <string name="chat_leave">Leave and destroy the room</string>
+    <string name="chat_sas_label">Safety code %1$s</string>
+
+    <string name="chat_error_room_not_found">No room with that code.</string>
+    <string name="chat_error_room_full">That room already has two people.</string>
+    <string name="chat_error_room_expired">The room has expired.</string>
+    <string name="chat_error_rate_limited">Too many attempts. Wait a moment.</string>
+    <string name="chat_error_network">Network unavailable.</string>
+    <string name="chat_error_handshake">Secure handshake failed.</string>
+    <string name="chat_error_unknown">Something went wrong.</string>
 </resources>

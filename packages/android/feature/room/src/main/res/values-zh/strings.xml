@@ -7,6 +7,23 @@
 
     <string name="create_title">等待对方加入</string>
     <string name="create_hint">把下面这串数字念给对方。60 秒内无人加入，房间自动关闭。</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">正在创建房间…</string>
+    <string name="create_remaining">剩余 %1$d 秒</string>
+
+    <string name="join_title">输入 8 位数字</string>
+    <string name="join_hint">请对方把房间码念给你。</string>
+    <string name="join_code_label">房间码</string>
+    <string name="join_submit">加入房间</string>
+
+    <string name="error_room_not_found">房间码不存在。</string>
+    <string name="error_room_full">房间里已经有两个人了。</string>
+    <string name="error_room_expired">房间已过期。</string>
+    <string name="error_rate_limited">尝试太频繁，请稍等。</string>
+    <string name="error_network">网络不可用。</string>
+    <string name="error_handshake">安全握手失败。</string>
+    <string name="error_unknown">出了点问题。</string>
 
     <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
 </resources>

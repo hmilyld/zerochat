@@ -7,6 +7,23 @@
 
     <string name="create_title">Waiting for your partner</string>
     <string name="create_hint">Read this code out loud. The room closes in 60 seconds if nobody joins.</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">Creating room…</string>
+    <string name="create_remaining">%1$d s left</string>
+
+    <string name="join_title">Enter the 8-digit code</string>
+    <string name="join_hint">Ask the other person to read the code out loud.</string>
+    <string name="join_code_label">Room code</string>
+    <string name="join_submit">Join room</string>
+
+    <string name="error_room_not_found">No room with that code.</string>
+    <string name="error_room_full">That room already has two people.</string>
+    <string name="error_room_expired">The room has expired.</string>
+    <string name="error_rate_limited">Too many attempts. Wait a moment.</string>
+    <string name="error_network">Network unavailable.</string>
+    <string name="error_handshake">Secure handshake failed.</string>
+    <string name="error_unknown">Something went wrong.</string>
 
     <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
 </resources>

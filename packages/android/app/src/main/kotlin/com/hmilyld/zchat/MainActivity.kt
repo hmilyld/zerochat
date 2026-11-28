@@ -8,10 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.hmilyld.zchat.core.data.RoomRepository
 import com.hmilyld.zchat.core.designsystem.ZeroChatTheme
 import com.hmilyld.zchat.nav.ZeroChatNav
 
 class MainActivity : ComponentActivity() {
+
+    private val repository: RoomRepository
+        get() = (application as ZcApp).container.roomRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,7 +26,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    ZeroChatNav()
+                    ZeroChatNav(repository)
                 }
             }
         }

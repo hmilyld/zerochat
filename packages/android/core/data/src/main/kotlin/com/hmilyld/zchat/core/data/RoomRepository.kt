@@ -37,6 +37,10 @@ class RoomRepository(
     private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
+    /** 当前房间码，供 UI 展示；离开房间后清空。 */
+    private val _code = MutableStateFlow<String?>(null)
+    val code: StateFlow<String?> = _code.asStateFlow()
+
     private val _frames = MutableSharedFlow<Frame>(extraBufferCapacity = 64)
     val frames: SharedFlow<Frame> = _frames.asSharedFlow()
 
@@ -51,6 +55,7 @@ class RoomRepository(
             when (val result = gateway.createRoom()) {
                 is RoomResult.Ok -> {
                     roomCode = result.value.code
+                    _code.value = result.value.code
                     roomExpiresAt = result.value.expiresAt
                     _state.value = SessionState.WaitingForPeer(result.value.code, result.value.expiresAt)
                     listen(result.value.ticket)
@@ -67,6 +72,7 @@ class RoomRepository(
             when (val result = gateway.joinRoom(code)) {
                 is RoomResult.Ok -> {
                     roomCode = code
+                    _code.value = code
                     roomExpiresAt = result.value.expiresAt
                     listen(result.value.ticket)
                 }
@@ -82,6 +88,7 @@ class RoomRepository(
             transport.close()
             collectJob?.cancel()
             roomCode = null
+            _code.value = null
             _state.value = SessionState.Closed
         }
     }
