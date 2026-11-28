@@ -11,6 +11,9 @@
     <string name="chat_sas_label">Safety code %1$s</string>
     <string name="chat_input_hint">Message</string>
     <string name="chat_send">Send</string>
+    <string name="chat_image_pick">Image</string>
+    <string name="chat_image_compressing">Preparing…</string>
+    <string name="chat_image_description">Encrypted image</string>
     <string name="chat_locked">Waiting for the secure channel…</string>
 
     <string name="chat_error_room_not_found">No room with that code.</string>

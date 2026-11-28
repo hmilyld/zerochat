@@ -11,6 +11,9 @@
     <string name="chat_sas_label">安全码 %1$s</string>
     <string name="chat_input_hint">输入消息</string>
     <string name="chat_send">发送</string>
+    <string name="chat_image_pick">图片</string>
+    <string name="chat_image_compressing">处理中…</string>
+    <string name="chat_image_description">加密图片</string>
     <string name="chat_locked">正在等待安全通道…</string>
 
     <string name="chat_error_room_not_found">房间码不存在。</string>

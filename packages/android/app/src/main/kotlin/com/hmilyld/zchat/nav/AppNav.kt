@@ -85,6 +85,7 @@ fun ZeroChatNav(repository: RoomRepository) {
                     code = route.code,
                     messages = messages,
                     onSend = viewModel::sendText,
+                    onSendImage = viewModel::sendImage,
                     onLeave = {
                         viewModel.leave()
                         while (backStack.size > 1) backStack.removeLastOrNull()

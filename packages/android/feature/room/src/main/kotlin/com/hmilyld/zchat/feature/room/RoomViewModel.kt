@@ -42,6 +42,9 @@ class RoomViewModel(
 
     fun sendText(text: String) = repository.sendText(text)
 
+    fun sendImage(bytes: ByteArray, mime: String, width: Int, height: Int) =
+        repository.sendImage(bytes, mime, width, height)
+
     fun leave() = repository.leave()
 
     companion object {

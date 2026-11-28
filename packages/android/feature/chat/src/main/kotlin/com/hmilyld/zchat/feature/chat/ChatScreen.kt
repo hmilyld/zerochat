@@ -1,6 +1,12 @@
 package com.hmilyld.zchat.feature.chat
 
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -24,11 +31,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +51,9 @@ import androidx.compose.ui.unit.sp
 import com.hmilyld.zchat.core.data.ChatMessage
 import com.hmilyld.zchat.core.data.FailureReason
 import com.hmilyld.zchat.core.data.SessionState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ChatScreen(
@@ -44,16 +61,30 @@ fun ChatScreen(
     code: String?,
     messages: List<ChatMessage>,
     onSend: (String) -> Unit,
+    onSendImage: (ByteArray, String, Int, Int) -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ready = state is SessionState.Ready
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var compressing by remember { mutableStateOf(false) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        compressing = true
+        scope.launch {
+            val image = ImageCompressor.compress(context, uri)
+            compressing = false
+            if (image != null) {
+                onSendImage(image.bytes, image.mime, image.width, image.height)
+            }
+        }
+    }
 
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.lastIndex)
-        }
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
 
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
@@ -77,17 +108,22 @@ fun ChatScreen(
                 }
             }
 
-            InputBar(ready = ready, onSend = onSend)
+            InputBar(
+                ready = ready,
+                compressing = compressing,
+                onPickImage = {
+                    picker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                },
+                onSend = onSend,
+            )
         }
     }
 }
 
 @Composable
-private fun Header(
-    state: SessionState,
-    code: String?,
-    onLeave: () -> Unit,
-) {
+private fun Header(state: SessionState, code: String?, onLeave: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -132,31 +168,69 @@ private fun MessageBubble(message: ChatMessage) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (message.fromMe) Arrangement.End else Arrangement.Start,
     ) {
-        Surface(
-            color = if (message.fromMe) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(0.82f),
-        ) {
-            Text(
-                text = message.text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (message.fromMe) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            )
+        val imageBytes = message.image
+        if (imageBytes != null) {
+            ImageBubble(imageBytes)
+        } else {
+            TextBubble(text = message.text, fromMe = message.fromMe)
         }
     }
 }
 
 @Composable
-private fun InputBar(ready: Boolean, onSend: (String) -> Unit) {
+private fun TextBubble(text: String, fromMe: Boolean) {
+    Surface(
+        color = if (fromMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(0.82f),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (fromMe) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun ImageBubble(bytes: ByteArray) {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, bytes) {
+        value = withContext(Dispatchers.Default) {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+        }
+    }
+
+    val image = bitmap
+    if (image == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.82f)
+                .height(140.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    Image(
+        bitmap = image,
+        contentDescription = stringResource(R.string.chat_image_description),
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .fillMaxWidth(0.82f)
+            .clip(RoundedCornerShape(16.dp)),
+    )
+}
+
+@Composable
+private fun InputBar(
+    ready: Boolean,
+    compressing: Boolean,
+    onPickImage: () -> Unit,
+    onSend: (String) -> Unit,
+) {
     var draft by rememberSaveable { mutableStateOf("") }
 
     Row(
@@ -165,11 +239,17 @@ private fun InputBar(ready: Boolean, onSend: (String) -> Unit) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        TextButton(onClick = onPickImage, enabled = ready && !compressing) {
+            Text(
+                stringResource(
+                    if (compressing) R.string.chat_image_compressing else R.string.chat_image_pick,
+                ),
+            )
+        }
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },
             enabled = ready,
-            singleLine = false,
             maxLines = 4,
             placeholder = {
                 Text(stringResource(if (ready) R.string.chat_input_hint else R.string.chat_locked))
