@@ -20,7 +20,7 @@ relay 端口默认只绑 `127.0.0.1`，不要直接暴露到公网。客户端�
 
 ## 2. 启动
 
-镜像发布在 `hmilyld/zchat-relay`，标签与仓库标签对应：`v0.5.3`、`sha-<commit>`，
+镜像发布在 `ghcr.io/hmilyld/zchat-relay`，标签与仓库标签对应：`v0.5.3`、`sha-<commit>`，
 同时每次 master 构建会更新 `latest`。
 
 在仓库根目录直接拉取运行：
@@ -44,7 +44,7 @@ docker compose -f docker-compose.relay.yml up -d --build
 `dist/` 和 `ws`。升级就是换标签重启，没有需要迁移的数据。
 
 发布新镜像：推 `v*` 标签会随 APK 一起构建；也可以在 Actions 里手动运行
-`Relay Image`，填一个额外标签（例如 `v0.5.3`）。
+`Relay Image`，填一个额外标签（例如 `v0.5.3`）。仓库是公开的，镜像可以直接匿名拉取。
 
 > 如果构建机走了代理，`docker build` 里的 `npm` / `pnpm` 可能连不上外网。
 > 本机验证时用 `docker build --network=host ...` 可以借用宿主机代理；CI 不需要。
