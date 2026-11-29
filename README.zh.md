@@ -52,9 +52,10 @@ make clean          # 清理资源
 
 ### CI/CD
 
-推送代码到 `master` 分支后，GitHub Actions 自动构建并推送统一镜像到 Docker Hub（`hmilyld/zerochat`）。
+推送代码到 `master` 分支后，GitHub Actions 自动构建并推送统一镜像到 GHCR（`ghcr.io/hmilyld/zerochat`）。
 
-需要配置的 GitHub Secrets：`DOCKER_USERNAME`、`DOCKER_PASSWORD`。
+不需要配置镜像仓库的 Secrets：工作流用自带的 `GITHUB_TOKEN` 登录。
+relay 镜像（`ghcr.io/hmilyld/zchat-relay`）由 `relay-image.yml` 发布。
 
 ## 环境变量
 

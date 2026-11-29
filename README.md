@@ -50,9 +50,10 @@ make clean          # 清理资源
 
 ### CI/CD
 
-Push to `master` triggers GitHub Actions to build and push the image to Docker Hub (`hmilyld/zerochat`).
+Push to `master` triggers GitHub Actions to build and push the image to GHCR (`ghcr.io/hmilyld/zerochat`).
 
-Required GitHub Secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`.
+No registry secrets are needed: the workflow authenticates with `GITHUB_TOKEN`.
+The relay image (`ghcr.io/hmilyld/zchat-relay`) is published by `relay-image.yml`.
 
 ## Environment Variables
 
