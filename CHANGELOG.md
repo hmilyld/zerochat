@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-11-29
+
 ### Added
 
 - Android 在线更新：关于页手动检查 + 启动静默检查，读取固定地址的静态 `update.json`（不走 GitHub API），下载后校验 SHA-256、包名与签名并交给系统安装器；发布工作流随 Release 生成 `update.json`，更新说明直接取自 `CHANGELOG.md`。
