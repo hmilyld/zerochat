@@ -80,6 +80,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.hmilyld.zchat.core.data.ChatMessage
 import com.hmilyld.zchat.core.data.FailureReason
+import com.hmilyld.zchat.core.data.RoomDeadline
+import com.hmilyld.zchat.core.data.RoomDeadlineKind
 import com.hmilyld.zchat.core.data.SessionState
 import com.hmilyld.zchat.core.designsystem.LocalZeroChatColors
 import com.hmilyld.zchat.core.designsystem.Spacing
@@ -89,6 +91,7 @@ import com.hmilyld.zchat.core.designsystem.ZeroChatType
 import com.hmilyld.zchat.core.designsystem.formatRoomCode
 import com.hmilyld.zchat.core.designsystem.formatSafetyCode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -104,6 +107,7 @@ fun ChatScreen(
     state: SessionState,
     code: String?,
     messages: List<ChatMessage>,
+    deadline: RoomDeadline?,
     onSend: (String) -> Unit,
     onSendImage: (ByteArray, String, Int, Int) -> Unit,
     onSendFile: (String, String, ByteArray) -> Unit,
@@ -129,6 +133,12 @@ fun ChatScreen(
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
     val sas = (state as? SessionState.Ready)?.sas
+    val graceSeconds = rememberCountdownSeconds(
+        deadline?.takeIf { it.kind == RoomDeadlineKind.PEER_GRACE },
+    )
+    val idleSeconds = rememberCountdownSeconds(
+        deadline?.takeIf { it.kind == RoomDeadlineKind.IDLE },
+    )
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
@@ -248,6 +258,16 @@ fun ChatScreen(
                     )
                 }
 
+                // 最后 30 秒才出现：宽限和空闲不会同时生效，先到者优先。
+                when {
+                    graceSeconds != null -> TimerBanner(
+                        text = stringResource(R.string.chat_grace_countdown, graceSeconds),
+                    )
+                    idleSeconds != null -> TimerBanner(
+                        text = stringResource(R.string.chat_idle_countdown, idleSeconds),
+                    )
+                }
+
                 attachmentError?.let { errorRes ->
                     Text(
                         text = stringResource(errorRes),
@@ -299,6 +319,48 @@ fun ChatScreen(
     viewerImage?.let { bytes ->
         ImageViewerDialog(bytes = bytes, onDismiss = { viewerImage = null })
     }
+}
+
+private const val WARNING_SECONDS = 30
+
+/**
+ * 只在剩余时间进入 30 秒后返回秒数，避免为 10 分钟的空闲窗口每秒重组。
+ * 服务端计时器一变，[deadline] 就换新对象，协程随之重启。
+ */
+@Composable
+private fun rememberCountdownSeconds(deadline: RoomDeadline?): Int? {
+    var seconds by remember(deadline) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(deadline) {
+        seconds = null
+        if (deadline == null) return@LaunchedEffect
+        val warnAtNanos = deadline.atNanos - WARNING_SECONDS * 1_000_000_000L
+        val waitMs = (warnAtNanos - System.nanoTime()) / 1_000_000L
+        if (waitMs > 0) delay(waitMs)
+        while (true) {
+            val remainingMs = (deadline.atNanos - System.nanoTime()) / 1_000_000L
+            if (remainingMs <= 0L) {
+                seconds = null
+                break
+            }
+            seconds = ((remainingMs + 999L) / 1000L).toInt()
+            delay(250)
+        }
+    }
+    return seconds
+}
+
+@Composable
+private fun TimerBanner(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.error,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+    )
 }
 
 @Composable

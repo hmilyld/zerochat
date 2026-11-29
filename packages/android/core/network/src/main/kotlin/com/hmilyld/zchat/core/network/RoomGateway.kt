@@ -8,6 +8,10 @@ data class CreatedRoom(
     val roomId: String,
     val ticket: String,
     val expiresAt: Long,
+    /** 掉线宽限；旧版 relay 不返回，此时保持 null，界面不显示倒计时。 */
+    val graceMs: Long? = null,
+    /** 空闲上限，同上。 */
+    val idleMs: Long? = null,
 )
 
 @Serializable
@@ -15,6 +19,8 @@ data class JoinedRoom(
     val roomId: String,
     val ticket: String,
     val expiresAt: Long,
+    val graceMs: Long? = null,
+    val idleMs: Long? = null,
 )
 
 /** 与服务端错误码一一对应（`docs/BACKEND-CHANGES.md` §1）。 */

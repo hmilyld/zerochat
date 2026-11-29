@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.hmilyld.zchat.core.data.ChatMessage
+import com.hmilyld.zchat.core.data.RoomDeadline
 import com.hmilyld.zchat.core.data.RoomRepository
 import com.hmilyld.zchat.core.data.SessionState
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +35,12 @@ class RoomViewModel(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),
+    )
+
+    val deadline: StateFlow<RoomDeadline?> = repository.deadline.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
     )
 
     fun createRoom() = repository.createRoom()

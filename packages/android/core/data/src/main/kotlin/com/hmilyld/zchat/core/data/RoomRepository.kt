@@ -56,9 +56,15 @@ class RoomRepository(
     private val _frames = MutableSharedFlow<Frame>(extraBufferCapacity = 64)
     val frames: SharedFlow<Frame> = _frames.asSharedFlow()
 
+    /** 服务端计时器的本地截止点；UI 只在最后 30 秒读它。 */
+    private val _deadline = MutableStateFlow<RoomDeadline?>(null)
+    val deadline: StateFlow<RoomDeadline?> = _deadline.asStateFlow()
+
     private var collectJob: Job? = null
     private var roomCode: String? = null
     private var roomExpiresAt: Long = 0L
+    private var graceMs: Long? = null
+    private var idleMs: Long? = null
     private var roomIdBytes: ByteArray? = null
     private var seat: Seat? = null
     private var channel: SecureChannel? = null
@@ -90,6 +96,8 @@ class RoomRepository(
                     roomCode = room.code
                     _code.value = room.code
                     roomExpiresAt = room.expiresAt
+                    graceMs = room.graceMs
+                    idleMs = room.idleMs
                     _state.value = SessionState.WaitingForPeer(room.code, room.expiresAt)
                     listen(room.ticket)
                 }
@@ -120,6 +128,8 @@ class RoomRepository(
                     roomCode = code
                     _code.value = code
                     roomExpiresAt = room.expiresAt
+                    graceMs = room.graceMs
+                    idleMs = room.idleMs
                     listen(room.ticket)
                 }
                 is RoomResult.Err -> _state.value = SessionState.Failed(result.reason.toFailureReason(), result.detail)
@@ -140,6 +150,7 @@ class RoomRepository(
             _state.value = SessionState.Failed(FailureReason.NETWORK)
             return
         }
+        armIdleAfterActivity()
         appendMessage(fromMe = true, text = trimmed, seq = seq)
     }
 
@@ -154,6 +165,7 @@ class RoomRepository(
             _state.value = SessionState.Failed(FailureReason.NETWORK)
             return
         }
+        armIdleAfterActivity()
         _messages.update { current ->
             current + ChatMessage(
                 id = UUID.randomUUID().toString(),
@@ -178,6 +190,7 @@ class RoomRepository(
             _state.value = SessionState.Failed(FailureReason.NETWORK)
             return
         }
+        armIdleAfterActivity()
         _messages.update { current ->
             current + ChatMessage(
                 id = UUID.randomUUID().toString(),
@@ -247,6 +260,8 @@ class RoomRepository(
                 }
 
                 if (userLeft) return@launch
+                // 连接断了：在重新握手之前，任何倒计时都不再可信。
+                clearDeadline()
                 if (_state.value is SessionState.Closed || _state.value is SessionState.Failed) return@launch
 
                 val token = resumeToken
@@ -278,6 +293,7 @@ class RoomRepository(
             FrameType.HELLO_OK -> onHelloOk(frame)
 
             FrameType.PEER_JOINED -> {
+                armIdleAfterActivity()
                 _state.value = SessionState.Handshaking
                 startHandshakeIfNeeded()
             }
@@ -285,17 +301,39 @@ class RoomRepository(
             FrameType.KEY_INIT, FrameType.KEY_RESP, FrameType.KEY_CONFIRM, FrameType.KEY_CONFIRMED ->
                 onHandshakeFrame(frame)
 
-            FrameType.TEXT -> onTextFrame(frame)
+            FrameType.TEXT -> {
+                onTextFrame(frame)
+                armIdleAfterActivity()
+            }
 
-            FrameType.IMAGE -> onImageFrame(frame)
+            FrameType.IMAGE -> {
+                onImageFrame(frame)
+                armIdleAfterActivity()
+            }
 
-            FrameType.FILE -> onFileFrame(frame)
+            FrameType.FILE -> {
+                onFileFrame(frame)
+                armIdleAfterActivity()
+            }
 
-            FrameType.ACK -> onAck(frame)
+            FrameType.ACK -> {
+                onAck(frame)
+                armIdleAfterActivity()
+            }
+
+            FrameType.TYPING -> {
+                armIdleAfterActivity()
+                _frames.tryEmit(frame)
+            }
 
             // 服务端在 resume 后要求重新握手。这里立刻重建通道，而不是等 HELLO_OK：
             // 对端的 KEY_INIT 可能先于本端的 HELLO_OK 到达。
             FrameType.SESSION_RESET -> {
+                // 对端恢复连接时，服务端会把空闲计时重新拉满；这里把宽限倒计时换回空闲。
+                // 本端自己 resume 时也会收到它，此时对端是否在线由 HELLO_OK 决定，先不动。
+                if (_deadline.value?.kind == RoomDeadlineKind.PEER_GRACE) {
+                    armIdleAfterActivity()
+                }
                 channel?.destroy()
                 channel = seat?.let(::createChannel)
                 handshakeStarted = false
@@ -304,6 +342,7 @@ class RoomRepository(
             }
 
             FrameType.PEER_LEFT -> {
+                armGraceIfKnown()
                 channel?.destroy()
                 channel = null
                 handshakeStarted = false
@@ -314,12 +353,16 @@ class RoomRepository(
             }
 
             FrameType.ROOM_CLOSED -> {
+                clearDeadline()
                 channel?.destroy()
                 channel = null
                 _state.value = SessionState.Closed
             }
 
-            FrameType.ERROR -> _state.value = SessionState.Failed(frame.errorCode().toFailureReason())
+            FrameType.ERROR -> {
+                clearDeadline()
+                _state.value = SessionState.Failed(frame.errorCode().toFailureReason())
+            }
 
             // IMAGE 在 M4 接入；先原样交给上层，避免静默丢弃。
             else -> _frames.tryEmit(frame)
@@ -348,9 +391,11 @@ class RoomRepository(
         }
 
         if (peerPresent) {
+            armIdleAfterActivity()
             _state.value = SessionState.Handshaking
             startHandshakeIfNeeded()
         } else if (_state.value is SessionState.Handshaking) {
+            clearDeadline()
             val code = roomCode
             if (code != null) _state.value = SessionState.WaitingForPeer(code, roomExpiresAt)
         }
@@ -437,6 +482,30 @@ class RoomRepository(
         }
     }
 
+    /**
+     * 收到/发出任何数据帧都等于服务端 `touch()`，把空闲截止点整体后移。
+     * 旧版 relay 不返回 idleMs，此时不显示倒计时，而不是猜一个值。
+     */
+    private fun armIdleAfterActivity() {
+        val ms = idleMs ?: return
+        _deadline.value = RoomDeadline(
+            kind = RoomDeadlineKind.IDLE,
+            atNanos = System.nanoTime() + ms * 1_000_000L,
+        )
+    }
+
+    private fun armGraceIfKnown() {
+        val ms = graceMs ?: return
+        _deadline.value = RoomDeadline(
+            kind = RoomDeadlineKind.PEER_GRACE,
+            atNanos = System.nanoTime() + ms * 1_000_000L,
+        )
+    }
+
+    private fun clearDeadline() {
+        _deadline.value = null
+    }
+
     private fun appendMessage(fromMe: Boolean, text: String, seq: Long? = null) {
         _messages.update { current ->
             current + ChatMessage(
@@ -467,6 +536,9 @@ class RoomRepository(
     }
 
     private fun resetSession() {
+        clearDeadline()
+        graceMs = null
+        idleMs = null
         channel?.destroy()
         channel = null
         seat = null

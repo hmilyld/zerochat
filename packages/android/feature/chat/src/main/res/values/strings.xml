@@ -46,6 +46,8 @@
     <string name="chat_banner_dismiss">Dismiss</string>
     <string name="chat_status_failed">Disconnected</string>
     <string name="chat_peer_left">They left for a moment, waiting to reconnect</string>
+    <string name="chat_grace_countdown">They left · room closes in %1$d s</string>
+    <string name="chat_idle_countdown">No activity · room closes in %1$d s</string>
     <string name="chat_empty">The room is empty. Say hello.</string>
     <string name="chat_closed_title">Room closed</string>
     <string name="chat_closed_body">The other person left, or the room expired.</string>

@@ -55,6 +55,7 @@ fun ZeroChatNav(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val code by viewModel.code.collectAsStateWithLifecycle()
     val messages by viewModel.messages.collectAsStateWithLifecycle()
+    val deadline by viewModel.deadline.collectAsStateWithLifecycle()
 
     val failureDetail = if (BuildConfig.DEBUG) {
         (state as? SessionState.Failed)?.detail
@@ -164,6 +165,7 @@ fun ZeroChatNav(
                     state = state,
                     code = route.code,
                     messages = messages,
+                    deadline = deadline,
                     onSend = viewModel::sendText,
                     onSendImage = viewModel::sendImage,
                     onSendFile = viewModel::sendFile,

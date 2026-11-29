@@ -45,6 +45,8 @@
     <string name="chat_banner_dismiss">Закрыть</string>
     <string name="chat_status_failed">Соединение потеряно</string>
     <string name="chat_peer_left">Собеседник ненадолго вышел, ждём переподключения</string>
+    <string name="chat_grace_countdown">Собеседник отошёл · комната закроется через %1$d с</string>
+    <string name="chat_idle_countdown">Нет активности · комната закроется через %1$d с</string>
     <string name="chat_empty">Комната пуста. Напишите первым.</string>
     <string name="chat_closed_title">Комната закрыта</string>
     <string name="chat_closed_body">Собеседник вышел или срок комнаты истёк.</string>

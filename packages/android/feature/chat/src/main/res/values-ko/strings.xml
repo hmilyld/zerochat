@@ -45,6 +45,8 @@
     <string name="chat_banner_dismiss">닫기</string>
     <string name="chat_status_failed">연결이 끊겼습니다</string>
     <string name="chat_peer_left">상대가 잠시 나갔습니다. 재연결을 기다리는 중</string>
+    <string name="chat_grace_countdown">상대가 자리를 비웠습니다 · %1$d초 후 방이 닫힙니다</string>
+    <string name="chat_idle_countdown">활동이 없습니다 · %1$d초 후 방이 닫힙니다</string>
     <string name="chat_empty">방이 비어 있습니다. 첫 메시지를 보내세요</string>
     <string name="chat_closed_title">방이 닫혔습니다</string>
     <string name="chat_closed_body">상대가 나갔거나 방이 만료되었습니다.</string>

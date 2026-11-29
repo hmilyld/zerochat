@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -88,6 +89,39 @@ class RoomRepositoryTest {
         transport.emit(Frame(FrameType.ROOM_CLOSED, byteArrayOf(3)))
         runCurrent()
         assertEquals(SessionState.Closed, repo.state.value)
+    }
+
+    @Test
+    fun `peer grace and idle deadlines drive the countdown`() = runTest {
+        val transport = FakeTransport()
+        val repo = RoomRepository(
+            FakeGateway(RoomResult.Ok(created.copy(graceMs = 300_000, idleMs = 600_000))),
+            transport,
+            backgroundScope,
+        )
+
+        repo.createRoom()
+        runCurrent()
+        assertNull(repo.deadline.value)
+
+        // 对端在线：空闲计时开始。
+        transport.emit(Frame(FrameType.HELLO_OK, byteArrayOf(1, 0, 1)))
+        runCurrent()
+        assertEquals(RoomDeadlineKind.IDLE, repo.deadline.value?.kind)
+
+        // 对端掉线：切换为宽限倒计时。
+        transport.emit(Frame(FrameType.PEER_LEFT, byteArrayOf(1, 2)))
+        runCurrent()
+        assertEquals(RoomDeadlineKind.PEER_GRACE, repo.deadline.value?.kind)
+
+        // 对端回来：宽限取消，空闲重新计时。
+        transport.emit(Frame(FrameType.PEER_JOINED, byteArrayOf(1)))
+        runCurrent()
+        assertEquals(RoomDeadlineKind.IDLE, repo.deadline.value?.kind)
+
+        transport.emit(Frame(FrameType.ROOM_CLOSED, byteArrayOf(3)))
+        runCurrent()
+        assertNull(repo.deadline.value)
     }
 
     @Test

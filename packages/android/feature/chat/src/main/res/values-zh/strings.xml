@@ -46,6 +46,8 @@
     <string name="chat_banner_dismiss">关闭提示</string>
     <string name="chat_status_failed">连接已断开</string>
     <string name="chat_peer_left">对方暂时离开，正在等待重连</string>
+    <string name="chat_grace_countdown">对方暂时离开 · %1$d 秒后房间关闭</string>
+    <string name="chat_idle_countdown">长时间无消息 · %1$d 秒后房间关闭</string>
     <string name="chat_empty">房间是空的，发第一条消息</string>
     <string name="chat_closed_title">房间已关闭</string>
     <string name="chat_closed_body">对方退出了，或房间已过期。</string>

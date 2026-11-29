@@ -45,6 +45,8 @@
     <string name="chat_banner_dismiss">閉じる</string>
     <string name="chat_status_failed">接続が切れました</string>
     <string name="chat_peer_left">相手が一時的に離れました。再接続を待っています</string>
+    <string name="chat_grace_countdown">相手が離れています · %1$d 秒後に部屋が閉じます</string>
+    <string name="chat_idle_countdown">操作がありません · %1$d 秒後に部屋が閉じます</string>
     <string name="chat_empty">ルームは空です。最初のメッセージを送りましょう</string>
     <string name="chat_closed_title">ルームは閉じられました</string>
     <string name="chat_closed_body">相手が退出したか、期限が切れました。</string>
