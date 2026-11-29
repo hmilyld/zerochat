@@ -7,7 +7,7 @@
 ### Changed
 
 - Web/Relay 镜像只在 `v*` tag 或手动 workflow dispatch 时发布；普通 master push 只运行检查，不再构建镜像。
-- gitleaks 允许公开的 ZC/1 测试向量文件，避免把确定性测试数据误报为密钥。
+- gitleaks 允许公开的 ZC/1 测试向量文件，以及已删除的 `GITHUB_SETUP.md` 中不完整的 SSH 密钥占位文本，避免把测试数据/历史占位误报为密钥。
 
 ## [0.5.4] - 2026-11-29
 
