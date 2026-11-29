@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- Android 在线更新：关于页手动检查 + 启动静默检查，读取固定地址的静态 `update.json`（不走 GitHub API），下载后校验 SHA-256、包名与签名并交给系统安装器；发布工作流随 Release 生成 `update.json`，更新说明直接取自 `CHANGELOG.md`。
+
+### Fixed
+
+- Android 在线更新：非法 `zchatUpdateFeedUrl` 不再导致启动崩溃；APK 签名校验移出主线程。
+- Android 手动退出时 `BYE` 可能被 OkHttp 的取消操作抢先丢掉，服务端把退出当成掉线、房间进入等待重连。
+- Android 对端用房间码重进后不再重建加密通道，双方卡在“正在等待安全通道”。
+- relay 的 `join` 只签发 seat 1 的 ticket，创建者（seat 0）掉线后无法用同一个码重进。
+
 ### Changed
 
 - Web/Relay 镜像只在 `v*` tag 或手动 workflow dispatch 时发布；普通 master push 只运行检查，不再构建镜像。

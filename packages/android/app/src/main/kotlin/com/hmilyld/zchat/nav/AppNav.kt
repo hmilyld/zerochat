@@ -50,6 +50,7 @@ fun ZeroChatNav(
     onThemeSelect: (ThemeMode) -> Unit,
     localeTag: String?,
     onLocaleSelect: (String?) -> Unit,
+    onCheckUpdate: () -> Unit,
 ) {
     val viewModel: RoomViewModel = viewModel(factory = RoomViewModel.factory(repository))
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -156,6 +157,7 @@ fun ZeroChatNav(
                 AboutScreen(
                     versionName = BuildConfig.VERSION_NAME,
                     onBack = { backStack.removeLastOrNull() },
+                    onCheckUpdate = onCheckUpdate,
                 )
             }
 

@@ -21,7 +21,7 @@ sdk.dir=/path/to/Android/Sdk
 ./gradlew :app:assembleDebug
 
 # 单元测试（纯 JVM，几秒级）
-./gradlew :core:crypto:test :core:network:test
+./gradlew :core:crypto:test :core:network:test :feature:update:testDebugUnitTest
 
 # 全量检查
 ./gradlew test assembleDebug
@@ -40,6 +40,7 @@ sdk.dir=/path/to/Android/Sdk
 | `:core:designsystem` | Android library | 主题、色板、通用组件 |
 | `:feature:room` | Android library | 创建房间 / 8 位码 / 输码加入 |
 | `:feature:chat` | Android library | 消息列表、输入、SAS 核对、退出销毁 |
+| `:feature:update` | Android library | 静态 update.json 检查、APK 下载校验、系统安装器 |
 
 依赖方向固定：`feature → data → network/crypto`，`crypto` 不依赖 Android。
 
@@ -119,7 +120,7 @@ ls app/build/outputs/apk/release/app-release.apk
    `git tag v0.5.4 && git push origin v0.5.4`
 3. 工作流用 secrets 还原签名文件，构建
    `assembleRelease -PzchatRelayBaseUrl=https://relay.zchat.cc`，校验签名后把
-   `zchat-<version>.apk` 与 `.sha256` 挂到 Release。
+   `zchat-<version>.apk`、`.sha256` 与 `update.json` 挂到 Release。
 
 需要的仓库 secrets：
 
@@ -132,3 +133,14 @@ ls app/build/outputs/apk/release/app-release.apk
 
 打标签前确认 `keystore.properties` 里的 `storeFile` 能在 CI 里还原：工作流固定生成
 `packages/android/release.keystore`，与本地路径一致。
+
+### 在线更新
+
+关于页的「检查更新」读取静态清单，默认地址是
+`https://github.com/hmilyld/zerochat/releases/latest/download/update.json`，
+**不调用 GitHub API**。发布工作流会生成 `update.json` 并把 `apkUrl` 钉到当前
+tag，更新说明直接取自 `CHANGELOG.md`（优先 `## [<version>]`，否则
+`[Unreleased]`），同一段内容同时作为 GitHub Release 正文；自建分发时用
+`-PzchatUpdateFeedUrl=https://.../update.json` 覆盖。下载后会校验 SHA-256、
+包名与签名证书，再交给系统安装器。清单格式、配置项、发布前手动验证与边界场景见
+[`docs/UPDATE.md`](../../docs/UPDATE.md)。

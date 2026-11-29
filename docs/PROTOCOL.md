@@ -216,6 +216,7 @@ WAITING(60s) --B 加入--> ACTIVE --任一方 BYE--> DESTROYED
 - **WAITING**：只有 A 在线。60 秒内无 B 加入 → 销毁，A 收到 `ROOM_CLOSED(3)`。
 - **ACTIVE**：两人都在。10 分钟无数据帧 → 销毁。
 - **DISCONNECTED**：一方 socket 断开，向另一方发 `PEER_LEFT(seat, 2)`。60 秒内可用 `resumeToken` 重连；重连成功后向双方发 `SESSION_RESET`，**必须重新握手**（旧密钥与 seq 全部作废）。
+- **用码重进**：掉线后也可以用同一个码重新调用 `POST /v1/rooms/{code}/join`，拿到空座位的 ticket（优先 seat 1；seat 0 空着时也允许，码是唯一凭证）。新连接完成 `HELLO` 后，服务端给对端补发 `PEER_JOINED`（这条路径没有 `SESSION_RESET`），双方必须丢弃旧密钥、由 seat A 重新发起握手。
 - **DESTROYED**：立即删除房间元数据与 `code → roomId` 索引，广播 `ROOM_CLOSED(reason)` 并关闭两条连接。
 - `code` 在房间销毁后立即释放，可被新房间复用。
 - **服务端不存消息**，只转发；内存中只有房间元数据、seat 状态、限流计数。

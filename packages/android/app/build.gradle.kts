@@ -13,6 +13,18 @@ val keystoreProperties = Properties().apply {
     if (hasReleaseSigning) keystorePropertiesFile.inputStream().use { load(it) }
 }
 
+// 更新清单地址：默认取本仓库最新 Release 的静态资产（CDN 直链，不走 GitHub API）。
+// 自建分发时用 -PzchatUpdateFeedUrl=https://.../update.json 覆盖；
+// 显式传空（-PzchatUpdateFeedUrl=）表示关闭在线更新。
+val updateFeedOverride = providers.gradleProperty("zchatUpdateFeedUrl").orNull
+val updateFeedUrl = when {
+    updateFeedOverride == null ->
+        "https://github.com/hmilyld/zerochat/releases/latest/download/update.json"
+
+    updateFeedOverride.isBlank() -> ""
+    else -> updateFeedOverride.trim()
+}
+
 android {
     namespace = "com.hmilyld.zchat"
     compileSdk = 37
@@ -29,6 +41,7 @@ android {
         val relayBaseUrl = providers.gradleProperty("zchatRelayBaseUrl").orNull
             ?: "http://10.0.2.2:3002"
         buildConfigField("String", "RELAY_BASE_URL", "\"$relayBaseUrl\"")
+        buildConfigField("String", "UPDATE_FEED_URL", "\"$updateFeedUrl\"")
     }
 
     signingConfigs {
@@ -55,6 +68,9 @@ android {
                     "release 的 relay 地址必须是 https://，当前为 $url（release 禁止明文）"
                 }
                 buildConfigField("String", "RELAY_BASE_URL", "\"$url\"")
+                require(updateFeedUrl.isBlank() || updateFeedUrl.startsWith("https://")) {
+                    "release 的更新地址必须是 https:// 或留空（关闭更新），当前为 $updateFeedUrl"
+                }
             }
             isMinifyEnabled = true
             proguardFiles(
@@ -85,6 +101,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":feature:room"))
     implementation(project(":feature:chat"))
+    implementation(project(":feature:update"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -76,7 +76,7 @@ See [`packages/android/README.md`](packages/android/README.md).
 
 ```bash
 cd packages/android
-./gradlew :core:crypto:test :core:network:test :core:data:testDebugUnitTest
+./gradlew :core:crypto:test :core:network:test :core:data:testDebugUnitTest :feature:update:testDebugUnitTest
 ./gradlew :app:assembleDebug
 ```
 
@@ -126,6 +126,7 @@ Pin `APP_TAG` to a version tag (such as `v0.5.4`) for a reproducible deploy; it 
 - [`docs/DEPLOY-RELAY.md`](docs/DEPLOY-RELAY.md) — relay deployment
 - [`docs/RELEASE.md`](docs/RELEASE.md) — release process
 - [`docs/ANDROID.md`](docs/ANDROID.md) — Android implementation notes
+- [`docs/UPDATE.md`](docs/UPDATE.md) — Android in-app update feed and release assets
 
 ## CI/CD
 

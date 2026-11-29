@@ -48,6 +48,7 @@
     <string name="about_source">소스 코드</string>
     <string name="about_version">버전 %1$s</string>
     <string name="about_licenses">오픈 소스. 사적인 대화를 위해.</string>
+    <string name="about_check_update">업데이트 확인</string>
     <string name="language_title">언어</string>
     <string name="language_system">시스템 설정 따르기</string>
 </resources>

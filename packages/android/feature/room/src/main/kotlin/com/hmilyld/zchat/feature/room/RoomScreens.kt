@@ -267,6 +267,7 @@ private val LANGUAGE_OPTIONS = listOf(
 fun AboutScreen(
     versionName: String,
     onBack: () -> Unit,
+    onCheckUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -325,6 +326,13 @@ fun AboutScreen(
             )
 
             Spacer(Modifier.height(Spacing.xxl))
+            Text(
+                text = stringResource(R.string.about_check_update),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.primary,
+                modifier = Modifier.clickable(onClick = onCheckUpdate),
+            )
+            Spacer(Modifier.height(Spacing.xs))
             Text(
                 text = stringResource(R.string.about_version, versionName),
                 style = MaterialTheme.typography.labelSmall,

@@ -9,6 +9,9 @@ import com.hmilyld.zchat.core.network.OkHttpRoomTransport
 import com.hmilyld.zchat.core.network.RelayApi
 import com.hmilyld.zchat.core.network.RoomGateway
 import com.hmilyld.zchat.core.network.RoomTransport
+import com.hmilyld.zchat.feature.update.data.UpdateChecker
+import com.hmilyld.zchat.feature.update.data.UpdatePreferences
+import com.hmilyld.zchat.feature.update.ui.UpdateCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,9 +41,33 @@ class AppContainer(context: Context) {
 
     val roomRepository: RoomRepository = RoomRepository(gateway, transport, appScope)
 
-    val themeRepository: ThemeRepository = ThemeRepository(context.applicationContext)
+    private val appContext = context.applicationContext
 
-    val localeRepository: LocaleRepository = LocaleRepository(context.applicationContext)
+    // 下载 APK 是长读：默认 10 秒的 read timeout 在慢网下会被误判成断线。
+    // 禁止协议降级跳转：清单和安装包都只接受 https。
+    private val updateHttpClient: OkHttpClient = httpClient.newBuilder()
+        .readTimeout(60, TimeUnit.SECONDS)
+        .followSslRedirects(false)
+        .build()
+
+    private val updateChecker = UpdateChecker(
+        feedUrl = BuildConfig.UPDATE_FEED_URL,
+        installedVersionName = BuildConfig.VERSION_NAME,
+        installedVersionCode = BuildConfig.VERSION_CODE,
+        preferences = UpdatePreferences(appContext),
+        client = updateHttpClient,
+    )
+
+    val updateCoordinator = UpdateCoordinator(
+        context = appContext,
+        checker = updateChecker,
+        client = updateHttpClient,
+        scope = appScope,
+    )
+
+    val themeRepository: ThemeRepository = ThemeRepository(appContext)
+
+    val localeRepository: LocaleRepository = LocaleRepository(appContext)
 }
 
 class ZcApp : Application() {

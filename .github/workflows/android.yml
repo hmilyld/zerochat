@@ -51,6 +51,7 @@ jobs:
           :core:crypto:test
           :core:network:test
           :core:data:testDebugUnitTest
+          :feature:update:testDebugUnitTest
           --stacktrace
 
       - name: Upload APK
