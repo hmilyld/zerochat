@@ -2,7 +2,8 @@
 useDefault = true
 
 [allowlist]
-description = "Public ZC/1 protocol test vectors; they are deterministic test data, not credentials."
+description = "Public ZC/1 test vectors and an incomplete SSH key placeholder in removed setup docs; neither contains usable credentials."
 paths = [
   '''packages/android/core/crypto/src/test/resources/zc1[.]json''',
+  '''GITHUB_SETUP[.]md''',
 ]
