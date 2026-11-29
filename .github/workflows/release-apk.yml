@@ -39,6 +39,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # 生成 update.json 的脚本是 Node 写的。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-37.2 build-tools;37.0.0'
@@ -85,11 +90,26 @@ jobs:
           sha256sum "$apk" > "$apk.sha256"
           echo "path=$apk" >> "$GITHUB_OUTPUT"
 
+      # 静态更新清单：客户端直接 GET releases/latest/download/update.json，
+      # 不调用 GitHub API。apkUrl 由工具钉到当前 tag。
+      - name: Build update manifest
+        run: |
+          node tools/write-update-manifest.mjs \
+            --out update.json \
+            --version "${{ steps.version.outputs.name }}" \
+            --code "${{ steps.version.outputs.code }}" \
+            --tag "${GITHUB_REF_NAME}" \
+            --apk "${{ steps.artifact.outputs.path }}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --changelog ../../CHANGELOG.md \
+            --notes-out release-notes.md
+
       - uses: softprops/action-gh-release@v2
         with:
           name: ZeroChat ${{ steps.version.outputs.name }}
+          body_path: packages/android/release-notes.md
           files: |
             packages/android/${{ steps.artifact.outputs.path }}
             packages/android/${{ steps.artifact.outputs.path }}.sha256
+            packages/android/update.json
           fail_on_unmatched_files: true
-          generate_release_notes: true

@@ -48,6 +48,7 @@
     <string name="about_source">ソースコード</string>
     <string name="about_version">バージョン %1$s</string>
     <string name="about_licenses">オープンソース。私的な会話のために。</string>
+    <string name="about_check_update">アップデートを確認</string>
     <string name="language_title">言語</string>
     <string name="language_system">システムに従う</string>
 </resources>

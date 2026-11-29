@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_up_to_date_title">アップデートを確認</string>
+    <string name="update_up_to_date_body">最新バージョンです。</string>
+    <string name="update_not_configured_title">更新元が設定されていません</string>
+    <string name="update_not_configured_body">このビルドには更新先 URL がありません。自分でビルドした場合は zchatUpdateFeedUrl に update.json の URL を設定してください。</string>
+    <string name="update_failed_title">アップデートの確認に失敗しました</string>
+    <string name="update_err_network">更新サーバーに接続できません。ネットワークを確認して再試行してください。</string>
+    <string name="update_err_server">更新サーバーがエラーを返しました。</string>
+    <string name="update_err_manifest">更新マニフェストの形式が正しくありません。</string>
+    <string name="update_err_generic">問題が発生しました。しばらくしてから再試行してください。</string>
+    <string name="update_available_title">バージョン %1$s が利用可能です</string>
+    <string name="update_size">パッケージ %1$s</string>
+    <string name="update_no_notes">このバージョンの更新内容はありません。</string>
+    <string name="update_download">ダウンロード</string>
+    <string name="update_later">あとで</string>
+    <string name="update_install">インストール</string>
+    <string name="update_downloading">ダウンロード中 %1$d%%</string>
+    <string name="update_preparing">準備中…</string>
+    <string name="update_ready_title">ダウンロード完了</string>
+    <string name="update_ready_body">パッケージの検証に成功しました。この後、システムのインストーラーが開きます。</string>
+    <string name="update_install_permission">先にこのアプリにアプリのインストールを許可してください。設定を開きました。戻ってからもう一度インストールをタップしてください。</string>
+    <string name="update_err_checksum">パッケージの検証に失敗しました。もう一度ダウンロードしてください。</string>
+    <string name="update_err_signer">このパッケージは別の鍵で署名されているため拒否しました。</string>
+    <string name="update_err_package">このパッケージはアプリ ID が異なるため拒否しました。</string>
+    <string name="update_err_unreadable">パッケージが破損しており読み取れません。</string>
+    <string name="update_err_download">パッケージをダウンロードできませんでした。ネットワークを確認して再試行してください。</string>
+    <string name="update_err_save">パッケージを保存できません。空き容量を確認してください。</string>
+    <string name="update_open_page">リリースページを開く</string>
+    <string name="update_close">閉じる</string>
+</resources>

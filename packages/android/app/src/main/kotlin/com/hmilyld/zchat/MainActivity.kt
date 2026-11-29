@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hmilyld.zchat.core.data.LocaleRepository
 import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.core.designsystem.ZeroChatTheme
+import com.hmilyld.zchat.feature.update.ui.UpdateDialogs
 import com.hmilyld.zchat.nav.ZeroChatNav
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -81,18 +83,27 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    ZeroChatNav(
-                        repository = container.roomRepository,
-                        themeMode = themeMode,
-                        onThemeSelect = { selected ->
-                            scope.launch { container.themeRepository.setThemeMode(selected) }
-                        },
-                        localeTag = container.localeRepository.current(),
-                        onLocaleSelect = { tag ->
-                            container.localeRepository.set(tag)
-                            recreate()
-                        },
-                    )
+                    // 启动时静默检查一次；只有发现新版本才会弹窗。
+                    LaunchedEffect(Unit) { container.updateCoordinator.autoCheck() }
+
+                    Box(Modifier.fillMaxSize()) {
+                        ZeroChatNav(
+                            repository = container.roomRepository,
+                            themeMode = themeMode,
+                            onThemeSelect = { selected ->
+                                scope.launch { container.themeRepository.setThemeMode(selected) }
+                            },
+                            localeTag = container.localeRepository.current(),
+                            onLocaleSelect = { tag ->
+                                container.localeRepository.set(tag)
+                                recreate()
+                            },
+                            onCheckUpdate = {
+                                container.updateCoordinator.check(force = true)
+                            },
+                        )
+                        UpdateDialogs(container.updateCoordinator)
+                    }
                 }
             }
         }

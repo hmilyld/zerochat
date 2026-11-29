@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_up_to_date_title">Check for updates</string>
+    <string name="update_up_to_date_body">You are on the latest version.</string>
+    <string name="update_not_configured_title">Update source not configured</string>
+    <string name="update_not_configured_body">This build has no update feed URL. If you built it yourself, set zchatUpdateFeedUrl to the URL of update.json.</string>
+    <string name="update_failed_title">Update check failed</string>
+    <string name="update_err_network">Cannot reach the update server. Check your network and try again.</string>
+    <string name="update_err_server">The update server returned an error.</string>
+    <string name="update_err_manifest">The update manifest is invalid.</string>
+    <string name="update_err_generic">Something went wrong. Try again later.</string>
+    <string name="update_available_title">Version %1$s is available</string>
+    <string name="update_size">Package %1$s</string>
+    <string name="update_no_notes">No release notes for this version.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_install">Install</string>
+    <string name="update_downloading">Downloading %1$d%%</string>
+    <string name="update_preparing">Preparing…</string>
+    <string name="update_ready_title">Download complete</string>
+    <string name="update_ready_body">The package passed verification. The system installer will open next.</string>
+    <string name="update_install_permission">Allow this app to install apps first. Settings has been opened; come back and tap Install again.</string>
+    <string name="update_err_checksum">The package failed verification. Download it again.</string>
+    <string name="update_err_signer">This package is signed by a different key and was rejected.</string>
+    <string name="update_err_package">This package has a different application id and was rejected.</string>
+    <string name="update_err_unreadable">The package is damaged and cannot be read.</string>
+    <string name="update_err_download">The package could not be downloaded. Check your network and try again.</string>
+    <string name="update_err_save">Cannot save the package. Check free storage.</string>
+    <string name="update_open_page">Open release page</string>
+    <string name="update_close">Close</string>
+</resources>

@@ -6,7 +6,7 @@
 
 ## 1. 范围
 
-**做**：创建房间 → 服务端生成 8 位码 → 电话告知 → 对方输码加入 → 双端握手（X25519 + 确认 + SAS）→ 收发加密文字/图片/输入提示 → 任一方退出即销毁。
+**做**：创建房间 → 服务端生成 8 位码 → 电话告知 → 对方输码加入 → 双端握手（X25519 + 确认 + SAS）→ 收发加密文字/图片/输入提示 → 任一方退出即销毁 → 关于页检查在线更新。
 
 **不做**：一次性消息、链接/二维码分享、App Links、账号、Token、推送（FCM）、埋点统计、多人群聊、历史记录、离线缓存、WebView。
 
@@ -22,6 +22,7 @@
 :core:designsystem // 主题、色板、字体、通用组件
 :feature:room      // 创建 / 8 位码展示 / 输码加入 / 错误态
 :feature:chat      // 消息列表 / 输入 / 图片 / SAS / 退出确认
+:feature:update    // 静态 update.json 检查 / APK 下载校验 / 安装器
 ```
 
 依赖方向：`feature → data → network/crypto`；`crypto` 不依赖 Android；`:app` 只做装配。`domain` 层在逻辑真正跨 ViewModel 复用时再抽，不预建空模块。
@@ -72,6 +73,13 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 - 不申请多余权限：无 CAMERA（用系统相机）、无存储权限（用 Photo Picker）、v1 无通知权限。
 - 房间销毁时清空 `ChatRepository` 内存态与所有 `ByteArray`。
 
+### 3.6 在线更新
+
+- 只读固定地址的静态 `update.json`，**不调用 GitHub API**；清单地址在构建期写入 `UPDATE_FEED_URL`。
+- 启动时静默检查（24 小时一次），关于页可手动检查；只有发现新版本才弹窗。
+- 下载后校验 SHA-256、包名与签名证书，再通过 `FileProvider` 交给系统安装器。
+- 清单格式、发布流程与边界场景见 [`docs/UPDATE.md`](UPDATE.md)。
+
 ## 4. 测试策略
 
 | 层 | 内容 | 命令 |
@@ -79,6 +87,7 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 | crypto | 协议向量 + 负例（错 tag、全零 ss、seq 回退、超长帧） | `./gradlew :core:crypto:test` |
 | 编解码 | 帧序列化/反序列化往返 + 边界长度 | `./gradlew :core:network:test` |
 | repository / 状态机 | 房间状态迁移、错误态、SecureChannel 握手 | `./gradlew :core:data:testDebugUnitTest` |
+| update | 清单解析、语义化版本比较、检查间隔/跳过规则 | `./gradlew :feature:update:testDebugUnitTest` |
 | 全量 | 上述测试 + debug 构建 | `./gradlew test assembleDebug` |
 
 UI instrumentation 测试尚未纳入 CI。

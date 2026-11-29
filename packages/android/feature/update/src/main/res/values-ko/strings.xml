@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_up_to_date_title">업데이트 확인</string>
+    <string name="update_up_to_date_body">최신 버전입니다.</string>
+    <string name="update_not_configured_title">업데이트 소스가 설정되지 않았습니다</string>
+    <string name="update_not_configured_body">이 빌드에는 업데이트 URL이 없습니다. 직접 빌드했다면 zchatUpdateFeedUrl을 update.json URL로 설정하세요.</string>
+    <string name="update_failed_title">업데이트 확인 실패</string>
+    <string name="update_err_network">업데이트 서버에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.</string>
+    <string name="update_err_server">업데이트 서버가 오류를 반환했습니다.</string>
+    <string name="update_err_manifest">업데이트 매니페스트 형식이 올바르지 않습니다.</string>
+    <string name="update_err_generic">문제가 발생했습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="update_available_title">새 버전 %1$s이(가) 있습니다</string>
+    <string name="update_size">패키지 %1$s</string>
+    <string name="update_no_notes">이 버전의 업데이트 노트가 없습니다.</string>
+    <string name="update_download">다운로드</string>
+    <string name="update_later">나중에</string>
+    <string name="update_install">설치</string>
+    <string name="update_downloading">다운로드 중 %1$d%%</string>
+    <string name="update_preparing">준비 중…</string>
+    <string name="update_ready_title">다운로드 완료</string>
+    <string name="update_ready_body">패키지 검증을 통과했습니다. 다음으로 시스템 설치 프로그램이 열립니다.</string>
+    <string name="update_install_permission">먼저 이 앱에 앱 설치를 허용해야 합니다. 설정을 열었으니 돌아와서 설치를 다시 누르세요.</string>
+    <string name="update_err_checksum">패키지 검증에 실패했습니다. 다시 다운로드하세요.</string>
+    <string name="update_err_signer">이 패키지는 다른 키로 서명되어 거부되었습니다.</string>
+    <string name="update_err_package">이 패키지는 앱 ID가 달라 거부되었습니다.</string>
+    <string name="update_err_unreadable">패키지가 손상되어 읽을 수 없습니다.</string>
+    <string name="update_err_download">패키지를 다운로드하지 못했습니다. 네트워크를 확인하고 다시 시도하세요.</string>
+    <string name="update_err_save">패키지를 저장할 수 없습니다. 저장 공간을 확인하세요.</string>
+    <string name="update_open_page">릴리스 페이지 열기</string>
+    <string name="update_close">닫기</string>
+</resources>

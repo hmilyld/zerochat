@@ -8,3 +8,6 @@ coverage/
 .env.production
 .env.local
 .dev-pids/
+# 发布工作流生成的静态更新清单与 Release 正文
+packages/android/update.json
+packages/android/release-notes.md

@@ -82,7 +82,7 @@ pnpm build:relay    # relay 生产构建
 
 ```bash
 cd packages/android
-./gradlew :core:crypto:test :core:network:test :core:data:testDebugUnitTest
+./gradlew :core:crypto:test :core:network:test :core:data:testDebugUnitTest :feature:update:testDebugUnitTest
 ./gradlew :app:assembleDebug
 ```
 
@@ -132,6 +132,7 @@ docker compose up -d
 - [`docs/DEPLOY-RELAY.md`](docs/DEPLOY-RELAY.md) — relay 部署
 - [`docs/RELEASE.md`](docs/RELEASE.md) — 发布流程
 - [`docs/ANDROID.md`](docs/ANDROID.md) — Android 实现说明
+- [`docs/UPDATE.md`](docs/UPDATE.md) — Android 在线更新清单与发布资产
 
 ## CI/CD
 

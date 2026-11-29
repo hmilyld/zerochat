@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_up_to_date_title">Проверить обновления</string>
+    <string name="update_up_to_date_body">У вас последняя версия.</string>
+    <string name="update_not_configured_title">Источник обновлений не настроен</string>
+    <string name="update_not_configured_body">В этой сборке нет URL обновлений. Если вы собрали её сами, укажите zchatUpdateFeedUrl на URL update.json.</string>
+    <string name="update_failed_title">Не удалось проверить обновления</string>
+    <string name="update_err_network">Не удаётся связаться с сервером обновлений. Проверьте сеть и повторите попытку.</string>
+    <string name="update_err_server">Сервер обновлений вернул ошибку.</string>
+    <string name="update_err_manifest">Манифест обновления имеет неверный формат.</string>
+    <string name="update_err_generic">Что-то пошло не так. Повторите попытку позже.</string>
+    <string name="update_available_title">Доступна версия %1$s</string>
+    <string name="update_size">Пакет %1$s</string>
+    <string name="update_no_notes">Для этой версии нет описания обновления.</string>
+    <string name="update_download">Скачать</string>
+    <string name="update_later">Позже</string>
+    <string name="update_install">Установить</string>
+    <string name="update_downloading">Загрузка %1$d%%</string>
+    <string name="update_preparing">Подготовка…</string>
+    <string name="update_ready_title">Загрузка завершена</string>
+    <string name="update_ready_body">Пакет прошёл проверку. Далее откроется системный установщик.</string>
+    <string name="update_install_permission">Сначала разрешите этому приложению устанавливать приложения. Настройки уже открыты; вернитесь и нажмите «Установить» ещё раз.</string>
+    <string name="update_err_checksum">Не удалось проверить пакет. Скачайте его заново.</string>
+    <string name="update_err_signer">Пакет подписан другим ключом и отклонён.</string>
+    <string name="update_err_package">Идентификатор приложения в пакете не совпадает, установка отклонена.</string>
+    <string name="update_err_unreadable">Пакет повреждён и не может быть прочитан.</string>
+    <string name="update_err_download">Не удалось скачать пакет. Проверьте сеть и повторите попытку.</string>
+    <string name="update_err_save">Не удалось сохранить пакет. Проверьте свободное место.</string>
+    <string name="update_open_page">Открыть страницу релиза</string>
+    <string name="update_close">Закрыть</string>
+</resources>
