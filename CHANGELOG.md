@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 发布流程拆分为三个独立组件：Android 用 `android-v*` tag，Web 用 `web-v*`，Relay 用 `relay-v*`；只有 Android 创建 GitHub Release，Web/relay 只发布镜像。
+
 ## [0.5.5] - 2026-11-29
 
 ### Added

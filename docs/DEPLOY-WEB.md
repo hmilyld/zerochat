@@ -108,12 +108,18 @@ docker compose ps
 ## 5. 升级与回滚
 
 ```bash
-# 固定版本部署
-APP_TAG=v0.5.4 docker compose pull
-APP_TAG=v0.5.4 docker compose up -d
+# 当前可用的旧镜像（拆分前）
+APP_TAG=v0.5.5 docker compose pull
+APP_TAG=v0.5.5 docker compose up -d
+
+# 拆分后的 Web 发布
+APP_TAG=web-v<semver> docker compose pull
+APP_TAG=web-v<semver> docker compose up -d
 
 # 回滚到上一个标签
 APP_TAG=<previous-tag> docker compose up -d
 ```
+
+拆分前发布的 `v0.5.x` Web 镜像仍然可用；下一次 Web 发布开始使用 `web-v*`。
 
 Redis 数据只保存短期密文，升级不需要迁移；回滚镜像即可。

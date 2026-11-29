@@ -11,8 +11,8 @@
 //     --apk zchat-0.5.5.apk --repo owner/repo \
 //     --changelog ../../CHANGELOG.md --notes-out release-notes.md
 //
-// 更新说明直接取自 CHANGELOG.md：优先 `## [<version>]`，没有时用
-// `## [Unreleased]`，两者都没有则失败，保证发的说明和 CHANGELOG 一致。
+// 更新说明直接取自 CHANGELOG.md：优先 `## [android-v<version>]`，兼容旧的
+// `## [<version>]`；找不到则失败，保证发的说明和 CHANGELOG 一致。
 // `--notes-out` 可以把同一段说明写给 GitHub Release 正文。
 // 自建分发时用 --apk-url / --page-url 覆盖生成的地址；--notes 可手工覆盖说明。
 
@@ -69,7 +69,7 @@ if (!apkUrl.startsWith('https://')) {
 const notes = notesFile
   ? readFileSync(notesFile, 'utf8').trim()
   : changelogFile
-    ? changelogNotes(changelogFile, version)
+    ? changelogNotes(changelogFile, version, tag)
     : ''
 const notesOut = arg('notes-out')
 if (notesOut) writeFileSync(notesOut, `${notes}\n`, 'utf8')
@@ -91,18 +91,22 @@ console.log(
   `写入 ${out}：${version}（code=${manifest.versionCode}，${size} 字节，sha256=${sha256.slice(0, 12)}…）`,
 )
 
-/** 从 CHANGELOG 里取当前版本的说明；没有该版本时回退到 Unreleased。 */
-function changelogNotes(path, version) {
+/**
+ * 从 CHANGELOG 里取当前版本的说明：优先组件 tag（`## [android-v0.5.6]`），
+ * 兼容旧的版本号段落（`## [0.5.6]`）。两者都没有则失败，保证更新说明和
+ * CHANGELOG 一致。
+ */
+function changelogNotes(path, version, tag) {
   const lines = readFileSync(path, 'utf8').split(/\r?\n/)
   const heading = (label) => new RegExp(`^## \\[${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]`)
-  let label = version
+  let label = tag
   let start = lines.findIndex((line) => heading(label).test(line))
   if (start < 0) {
-    label = 'Unreleased'
+    label = version
     start = lines.findIndex((line) => heading(label).test(line))
   }
   if (start < 0) {
-    console.error(`CHANGELOG 中没有找到 ## [${version}] 或 ## [Unreleased]：${path}`)
+    console.error(`CHANGELOG 中没有找到 ## [${tag}] 或 ## [${version}]：${path}`)
     process.exit(1)
   }
   const body = []

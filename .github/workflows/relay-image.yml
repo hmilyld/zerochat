@@ -1,15 +1,15 @@
 name: Relay Image
 
 # relay 单独发布，和 Web 镜像（ci.yml 里的 zerochat）互不影响。
-# 只在 v* tag 或手动 dispatch 时发布；master push 只跑测试，不打包镜像。
+# 只在 relay-v* tag 或手动 dispatch 时发布；master push 只跑测试，不打包镜像。
 on:
   push:
-    tags: ['v*']
+    tags: ['relay-v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: '额外镜像标签，例如 v0.5.4'
-        required: false
+        description: '镜像版本标签，例如 relay-v0.5.5'
+        required: true
         type: string
 
 permissions:
@@ -38,6 +38,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Validate image tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-$GITHUB_REF_NAME}"
+          case "$tag" in
+            relay-v*) ;;
+            *) echo "Relay 镜像标签必须形如 relay-v<semver>：$tag" >&2; exit 1 ;;
+          esac
+
       - uses: docker/metadata-action@v5
         id: meta
         with:
@@ -47,7 +57,7 @@ jobs:
           tags: |
             type=ref,event=tag
             type=sha,prefix=sha-
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/relay-v') || github.event_name == 'workflow_dispatch' }}
             type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
 
       - uses: docker/build-push-action@v5

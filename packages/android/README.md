@@ -46,7 +46,7 @@ sdk.dir=/path/to/Android/Sdk
 
 ## 当前状态
 
-Android 客户端功能已实现并随 `v0.5.4` 发布。协议向量、帧编解码、repository/状态机测试在 CI 中运行；真机/模拟器的 TalkBack 走查与 Baseline Profile 生成仍需手动完成。签名与发布见 [`docs/RELEASE.md`](../../docs/RELEASE.md)。
+Android 客户端功能已实现并随 `v0.5.5` 发布。协议向量、帧编解码、repository/状态机测试在 CI 中运行；真机/模拟器的 TalkBack 走查与 Baseline Profile 生成仍需手动完成。签名与发布见 [`docs/RELEASE.md`](../../docs/RELEASE.md)。
 
 | 能力 | 入口 |
 |---|---|
@@ -113,11 +113,11 @@ ls app/build/outputs/apk/release/app-release.apk
 
 ### 自动发布（打标签）
 
-`.github/workflows/release-apk.yml` 在推送 `v*` 标签时构建并发布 GitHub Release：
+`.github/workflows/release-apk.yml` 在推送 `android-v*` 标签时构建并发布 GitHub Release：
 
-1. 改 `app/build.gradle.kts`：`versionCode` +1，`versionName` 写成新版本（如 `0.5.4`）
-2. 提交后打标签，标签必须是 `v` + `versionName`，否则工作流直接失败：
-   `git tag v0.5.4 && git push origin v0.5.4`
+1. 改 `app/build.gradle.kts`：`versionCode` +1，`versionName` 写成新版本（如 `0.5.6`）
+2. 提交后打标签，标签必须是 `android-` + `versionName`，否则工作流直接失败：
+   `git tag android-v0.5.6 && git push origin android-v0.5.6`
 3. 工作流用 secrets 还原签名文件，构建
    `assembleRelease -PzchatRelayBaseUrl=https://relay.zchat.cc`，校验签名后把
    `zchat-<version>.apk`、`.sha256` 与 `update.json` 挂到 Release。
@@ -139,8 +139,8 @@ ls app/build/outputs/apk/release/app-release.apk
 关于页的「检查更新」读取静态清单，默认地址是
 `https://github.com/hmilyld/zerochat/releases/latest/download/update.json`，
 **不调用 GitHub API**。发布工作流会生成 `update.json` 并把 `apkUrl` 钉到当前
-tag，更新说明直接取自 `CHANGELOG.md`（优先 `## [<version>]`，否则
-`[Unreleased]`），同一段内容同时作为 GitHub Release 正文；自建分发时用
+tag，更新说明直接取自 `CHANGELOG.md`（优先 `## [android-v<version>]`，兼容旧的
+`## [<version>]`），同一段内容同时作为 GitHub Release 正文；自建分发时用
 `-PzchatUpdateFeedUrl=https://.../update.json` 覆盖。下载后会校验 SHA-256、
 包名与签名证书，再交给系统安装器。清单格式、配置项、发布前手动验证与边界场景见
 [`docs/UPDATE.md`](../../docs/UPDATE.md)。
