@@ -28,7 +28,7 @@
     <string name="action_back">戻る</string>
     <string name="action_cancel">キャンセル</string>
     <string name="home_headline">プライベートな会話を始める</string>
-    <string name="home_footnote">エンドツーエンド暗号化 · 記録なし · 連絡先を送信しません</string>
+    <string name="home_footnote">エンドツーエンド暗号化 · 記録なし</string>
     <string name="create_label">この数字を相手に読み上げてください</string>
     <string name="create_copy">数字をコピー</string>
     <string name="create_copied">コピーしました</string>

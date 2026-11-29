@@ -1,9 +1,12 @@
 package com.hmilyld.zchat.nav
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -13,13 +16,15 @@ import androidx.navigation3.ui.NavDisplay
 import com.hmilyld.zchat.BuildConfig
 import com.hmilyld.zchat.core.crypto.Zc1
 import com.hmilyld.zchat.core.data.RoomRepository
-import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.core.data.SessionState
+import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.feature.chat.ChatScreen
+import com.hmilyld.zchat.feature.chat.LeaveRoomDialog
 import com.hmilyld.zchat.feature.room.CreateRoomScreen
 import com.hmilyld.zchat.feature.room.HomeScreen
 import com.hmilyld.zchat.feature.room.JoinRoomScreen
 import com.hmilyld.zchat.feature.room.RoomViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -52,6 +57,7 @@ fun ZeroChatNav(
     }
 
     val backStack = rememberNavBackStack(HomeRoute)
+    var showLeaveConfirm by remember { mutableStateOf(false) }
 
     // 握手开始时进入房间页；这是状态驱动的导航，不是一次性事件。
     //
@@ -67,21 +73,31 @@ fun ZeroChatNav(
         }
     }
 
+    if (showLeaveConfirm) {
+        LeaveRoomDialog(
+            onConfirm = {
+                showLeaveConfirm = false
+                viewModel.leave()
+                while (backStack.size > 1) backStack.removeLastOrNull()
+            },
+            onDismiss = { showLeaveConfirm = false },
+        )
+    }
+
     NavDisplay(
         backStack = backStack,
-        // 聊天页的返回由 ChatScreen 自己的 PredictiveBackHandler 接管，
-        // 这里只处理其余页面的正常回退。
         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
         entryProvider = entryProvider {
             entry<HomeRoute> {
+                // 首页不拦截返回：交给系统退出 App，保留系统自己的退场动画。
                 HomeScreen(
-                    themeMode = themeMode,
-                    onThemeSelect = onThemeSelect,
                     onCreate = {
                         viewModel.createRoom()
                         backStack.add(CreateRoomRoute)
                     },
                     onJoin = { backStack.add(JoinRoomRoute) },
+                    themeMode = themeMode,
+                    onThemeSelect = onThemeSelect,
                     debugInfo = if (BuildConfig.DEBUG) {
                         buildString {
                             append("debug ${BuildConfig.VERSION_NAME} · ${BuildConfig.RELAY_BASE_URL}")
@@ -92,7 +108,12 @@ fun ZeroChatNav(
                     },
                 )
             }
+
             entry<CreateRoomRoute> {
+                BackInterceptor {
+                    viewModel.leave()
+                    backStack.removeLastOrNull()
+                }
                 CreateRoomScreen(
                     state = state,
                     code = code,
@@ -103,7 +124,12 @@ fun ZeroChatNav(
                     },
                 )
             }
+
             entry<JoinRoomRoute> {
+                BackInterceptor {
+                    viewModel.leave()
+                    backStack.removeLastOrNull()
+                }
                 JoinRoomScreen(
                     state = state,
                     debugDetail = failureDetail,
@@ -114,7 +140,9 @@ fun ZeroChatNav(
                     },
                 )
             }
+
             entry<ChatRoute> { route ->
+                BackInterceptor { showLeaveConfirm = true }
                 ChatScreen(
                     state = state,
                     code = route.code,
@@ -132,4 +160,23 @@ fun ZeroChatNav(
             }
         },
     )
+}
+
+/**
+ * 页面内接管返回手势。
+ *
+ * 必须放在 NavDisplay 的每个 entry 里面：OnBackPressedDispatcher 只会调用
+ * "最后注册且启用"的回调，而 entry 内容比 NavDisplay 自身注册得更晚，
+ * 所以这里能压过它的返回处理。效果是半划时不预演目标页，松手后才执行动作。
+ */
+@Composable
+private fun BackInterceptor(onBack: () -> Unit) {
+    PredictiveBackHandler(enabled = true) { progress ->
+        try {
+            progress.collect { }
+            onBack()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        }
+    }
 }

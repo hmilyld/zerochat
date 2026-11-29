@@ -28,7 +28,7 @@
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="home_headline">Start a private conversation</string>
-    <string name="home_footnote">End-to-end encrypted · nothing stored · no contacts uploaded</string>
+    <string name="home_footnote">End-to-end encrypted · nothing stored</string>
     <string name="create_label">Read this number to the other person</string>
     <string name="create_copy">Copy number</string>
     <string name="create_copied">Copied</string>

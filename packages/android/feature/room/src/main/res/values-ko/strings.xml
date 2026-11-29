@@ -28,7 +28,7 @@
     <string name="action_back">뒤로</string>
     <string name="action_cancel">취소</string>
     <string name="home_headline">비공개 대화 시작하기</string>
-    <string name="home_footnote">종단간 암호화 · 기록 없음 · 연락처 전송 없음</string>
+    <string name="home_footnote">종단간 암호화 · 기록 없음</string>
     <string name="create_label">이 숫자를 상대에게 읽어 주세요</string>
     <string name="create_copy">숫자 복사</string>
     <string name="create_copied">복사됨</string>

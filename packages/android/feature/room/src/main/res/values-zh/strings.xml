@@ -28,7 +28,7 @@
     <string name="action_back">返回</string>
     <string name="action_cancel">取消</string>
     <string name="home_headline">开始一次私密对话</string>
-    <string name="home_footnote">端到端加密 · 不保存记录 · 不上传通讯录</string>
+    <string name="home_footnote">端到端加密 · 不保存记录</string>
     <string name="create_label">把这个数字念给对方</string>
     <string name="create_copy">复制数字</string>
     <string name="create_copied">已复制</string>

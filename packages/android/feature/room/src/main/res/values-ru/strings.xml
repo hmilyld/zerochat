@@ -28,7 +28,7 @@
     <string name="action_back">Назад</string>
     <string name="action_cancel">Отмена</string>
     <string name="home_headline">Начать приватный разговор</string>
-    <string name="home_footnote">Сквозное шифрование · ничего не сохраняется · контакты не загружаются</string>
+    <string name="home_footnote">Сквозное шифрование · ничего не сохраняется</string>
     <string name="create_label">Продиктуйте это число собеседнику</string>
     <string name="create_copy">Скопировать число</string>
     <string name="create_copied">Скопировано</string>
