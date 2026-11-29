@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Android 手动退出时 `BYE` 可能被 OkHttp 的取消操作抢先丢掉，服务端把退出当成掉线、房间进入等待重连。
+- Android 对端用房间码重进后不再重建加密通道，双方卡在“正在等待安全通道”。
+- relay 的 `join` 只签发 seat 1 的 ticket，创建者（seat 0）掉线后无法用同一个码重进。
+
 ### Changed
 
 - Web/Relay 镜像只在 `v*` tag 或手动 workflow dispatch 时发布；普通 master push 只运行检查，不再构建镜像。

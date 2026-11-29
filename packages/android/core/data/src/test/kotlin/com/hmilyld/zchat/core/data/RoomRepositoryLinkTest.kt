@@ -124,6 +124,56 @@ class RoomRepositoryLinkTest {
         assertEquals(beforeOversize, a.messages.value.size)
     }
 
+    @Test
+    fun `both sides re-handshake after the peer rejoins with the code`() = runTest {
+        val transportA = LinkedTransport()
+        val transportB = LinkedTransport()
+        transportA.peer = transportB
+        transportB.peer = transportA
+
+        val gateway = StaticGateway()
+        val a = RoomRepository(gateway, transportA, backgroundScope)
+        val b = RoomRepository(gateway, transportB, backgroundScope)
+
+        // 先完成一次正常握手。
+        a.createRoom()
+        runCurrent()
+        transportA.emit(helloOk(seat = 0, peerPresent = false))
+        runCurrent()
+        b.joinRoom(CODE)
+        runCurrent()
+        transportB.emit(helloOk(seat = 1, peerPresent = true))
+        runCurrent()
+        transportA.emit(Frame(FrameType.PEER_JOINED, byteArrayOf(1)))
+        repeat(20) { runCurrent() }
+        assertTrue("A should be ready, was ${a.state.value}", a.state.value is SessionState.Ready)
+        assertTrue("B should be ready, was ${b.state.value}", b.state.value is SessionState.Ready)
+
+        // B 掉线，A 看到 PEER_LEFT；B 用同一个码重进。
+        transportA.emit(Frame(FrameType.PEER_LEFT, byteArrayOf(1, 2)))
+        runCurrent()
+        assertTrue("A should be waiting, was ${a.state.value}", a.state.value is SessionState.WaitingForPeer)
+
+        b.joinRoom(CODE)
+        runCurrent()
+        transportB.emit(helloOk(seat = 1, peerPresent = true))
+        runCurrent()
+        transportA.emit(Frame(FrameType.PEER_JOINED, byteArrayOf(1)))
+        repeat(20) { runCurrent() }
+
+        assertTrue("A should be ready again, was ${a.state.value}", a.state.value is SessionState.Ready)
+        assertTrue("B should be ready again, was ${b.state.value}", b.state.value is SessionState.Ready)
+        assertEquals(
+            "safety codes must match after the rejoin",
+            (a.state.value as SessionState.Ready).sas,
+            (b.state.value as SessionState.Ready).sas,
+        )
+
+        a.sendText("after rejoin")
+        repeat(4) { runCurrent() }
+        assertEquals("after rejoin", b.messages.value.last().text)
+    }
+
     private fun helloOk(seat: Int, peerPresent: Boolean): Frame =
         Frame(FrameType.HELLO_OK, byteArrayOf(1, seat.toByte(), if (peerPresent) 1 else 0))
 

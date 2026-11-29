@@ -140,9 +140,21 @@ try {
   const b2Hello = await peerB2.next(HELLO_OK);
   assert.equal(b2Hello.payload[1], 1, 're-joined client sits in seat 1');
 
+  // 5c) 创建者（seat 0）掉线后，用同一个码重进应当回到 seat 0
+  peerA.close();
+  await peerB2.next(PEER_LEFT, 5_000);
+  const rejoinA = await fetch(`${httpBase}/v1/rooms/${a.code}/join`, { method: 'POST' });
+  assert.equal(rejoinA.status, 200, "the creator's seat must be re-joinable with the code");
+  const againA = (await rejoinA.json()) as { ticket: string };
+  const peerA2 = await Peer.connect(`${wsBase}?ticket=${encodeURIComponent(againA.ticket)}`);
+  peerA2.send(HELLO, Buffer.from([1, 1]));
+  const a2Hello = await peerA2.next(HELLO_OK);
+  assert.equal(a2Hello.payload[1], 0, 're-joined creator sits in seat 0');
+  assert.equal(a2Hello.payload[2], 1, 'peer present for the re-joined creator');
+
   // 6) BYE 立即销毁房间并通知双方
   peerB2.send(BYE);
-  const closedForA = await peerA.next(ROOM_CLOSED);
+  const closedForA = await peerA2.next(ROOM_CLOSED);
   assert.equal(closedForA.payload[0], 0, 'destroyed by peer');
   await peerB2.next(ROOM_CLOSED);
 

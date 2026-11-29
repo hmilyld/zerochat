@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Base64
 import java.util.UUID
 
@@ -84,7 +85,11 @@ class RoomRepository(
         resumeToken = null
         _state.value = SessionState.Creating
         scope.launch {
-            when (val result = gateway.createRoom()) {
+            val result = gateway.createRoom()
+            // 建房请求还没回来时用户已经取消：不要再连上去，否则 Home 上会
+            // 挂着一个没人看的房间。
+            if (userLeft) return@launch
+            when (result) {
                 is RoomResult.Ok -> {
                     val room = result.value
                     val roomId = decodeRoomId(room.roomId)
@@ -116,7 +121,9 @@ class RoomRepository(
         resumeToken = null
         _state.value = SessionState.Joining
         scope.launch {
-            when (val result = gateway.joinRoom(code)) {
+            val result = gateway.joinRoom(code)
+            if (userLeft) return@launch
+            when (result) {
                 is RoomResult.Ok -> {
                     val room = result.value
                     val roomId = decodeRoomId(room.roomId)
@@ -205,17 +212,30 @@ class RoomRepository(
         }
     }
 
-    /** 发送 BYE 并断开。服务端收到后立即销毁房间并通知对端。 */
+    /**
+     * 发送 BYE 并断开。服务端收到后立即销毁房间并通知对端。
+     *
+     * 不能发完 BYE 就 `cancel()`：OkHttp 的 `send()` 只是把帧放进写队列，
+     * 立刻取消连接会把还没写出去的 BYE 一起丢掉，服务端就会把“手动退出”
+     * 当成掉线，留下一个等待重连的房间。这里等服务器关闭连接（ROOM_CLOSED
+     * 之后 close），最多等 [LEAVE_FLUSH_MS] 再硬关。
+     */
     fun leave() {
+        userLeft = true
+        val byeSent = runCatching {
+            transport.send(Frame(FrameType.BYE, ByteArray(0)))
+        }.isSuccess
+        _state.value = SessionState.Closed
         scope.launch {
-            runCatching { transport.send(Frame(FrameType.BYE, ByteArray(0))) }
+            if (byeSent) {
+                withTimeoutOrNull(LEAVE_FLUSH_MS) { collectJob?.join() }
+            }
             transport.close()
             collectJob?.cancel()
-            userLeft = true
+            collectJob = null
             resetSession()
             roomCode = null
             _code.value = null
-            _state.value = SessionState.Closed
         }
     }
 
@@ -285,6 +305,11 @@ class RoomRepository(
     }
 
     private fun onFrame(frame: Frame) {
+        // 用户已经明确退出：收尾期间还在路上的帧不能再把状态改回去
+        // （例如 PEER_JOINED / SESSION_RESET 会把 Closed 变回 Handshaking，
+        // 而收尾协程结束时不会再置回 Closed）。
+        if (userLeft) return
+
         // 收到任何一帧都说明连接是健康的：把重连预算还回去，
         // 否则一次长会话里反复抖动会把 10 次额度用光。
         resumeAttempts = 0
@@ -294,8 +319,19 @@ class RoomRepository(
 
             FrameType.PEER_JOINED -> {
                 armIdleAfterActivity()
-                _state.value = SessionState.Handshaking
-                startHandshakeIfNeeded()
+                // PEER_LEFT 已经把通道销毁并置空，而对端用码重进时服务端只补发
+                // PEER_JOINED（只有 resume 才有 SESSION_RESET）。这里必须重建，
+                // 否则 seat A 再也不会发 KEY_INIT，双方一起卡在“等待安全通道”。
+                if (channel == null) {
+                    channel = seat?.let(::createChannel)
+                    handshakeStarted = false
+                }
+                // 已经 Ready 时收到的是重复通知（例如 resume 时的 SESSION_RESET
+                // 之后又补了一条 PEER_JOINED），不能打断现有会话。
+                if (channel?.isReady != true) {
+                    _state.value = SessionState.Handshaking
+                    startHandshakeIfNeeded()
+                }
             }
 
             FrameType.KEY_INIT, FrameType.KEY_RESP, FrameType.KEY_CONFIRM, FrameType.KEY_CONFIRMED ->
@@ -379,11 +415,6 @@ class RoomRepository(
         val resolved = if (seatValue == 0) Seat.A else Seat.B
         val seatChanged = seat != resolved
         seat = resolved
-        if (channel == null || seatChanged) {
-            channel?.destroy()
-            channel = createChannel(resolved)
-            handshakeStarted = false
-        }
 
         if (frame.payload.size >= 3 + RESUME_TOKEN_BYTES) {
             resumeToken = Base64.getUrlEncoder().withoutPadding()
@@ -391,13 +422,26 @@ class RoomRepository(
         }
 
         if (peerPresent) {
+            if (channel == null || seatChanged) {
+                channel?.destroy()
+                channel = createChannel(resolved)
+                handshakeStarted = false
+            }
             armIdleAfterActivity()
             _state.value = SessionState.Handshaking
             startHandshakeIfNeeded()
-        } else if (_state.value is SessionState.Handshaking) {
-            clearDeadline()
-            val code = roomCode
-            if (code != null) _state.value = SessionState.WaitingForPeer(code, roomExpiresAt)
+        } else {
+            // 对端不在：旧通道和已经发出的 KEY_INIT 都不可能完成握手。resume 时
+            // SESSION_RESET 会在这里留下一个 handshakeStarted=true 的空握手；
+            // 不丢掉它，对端随后用码重进就会卡在“等待安全通道”。
+            channel?.destroy()
+            channel = null
+            handshakeStarted = false
+            if (_state.value is SessionState.Handshaking) {
+                clearDeadline()
+                val code = roomCode
+                if (code != null) _state.value = SessionState.WaitingForPeer(code, roomExpiresAt)
+            }
         }
     }
 
@@ -550,6 +594,8 @@ class RoomRepository(
         const val RESUME_TOKEN_BYTES = 32
         const val MAX_RESUME_ATTEMPTS = 10
         const val RESUME_BACKOFF_MS = 2_000L
+        /** 退出时等 BYE 写完、服务器关闭连接的最长时间。 */
+        const val LEAVE_FLUSH_MS = 2_000L
     }
 
     private fun decodeRoomId(value: String): ByteArray? = runCatching {

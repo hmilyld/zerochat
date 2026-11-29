@@ -140,20 +140,23 @@ export class RoomService {
     const room = this.rooms.get(roomId);
     if (!room || room.state === 'DESTROYED') return { ok: false, error: 'ROOM_NOT_FOUND' };
 
-    // 座位 1 只有在"确实连着"或"票还在有效期内"时才算占用。
-    // 掉线后允许用同一个码重新加入——否则误触返回的人就再也进不来了。
-    const seatOneBusy = room.sockets[1] !== null || room.pendingUntil[1] > Date.now();
-    if (seatOneBusy) return { ok: false, error: 'ROOM_FULL' };
-
     if (Date.now() > room.expiresAt && room.state === 'WAITING') {
       this.destroy(room, CloseReason.EXPIRED);
       return { ok: false, error: 'ROOM_EXPIRED' };
     }
 
+    // 座位只有在“确实连着”或“票还在有效期内”时才算占用。掉线后允许用同一个码
+    // 重新加入——包括创建者（seat 0）：码是唯一凭证，座位本身不携带身份。
+    // 优先复用 seat 1，保持“创建者 0 / 加入者 1”的常规布局。
+    const now = Date.now();
+    const free = ([0, 1] as const).filter((seat) => room.sockets[seat] === null && room.pendingUntil[seat] <= now);
+    if (free.length === 0) return { ok: false, error: 'ROOM_FULL' };
+    const seat: Seat = free.includes(1) ? 1 : 0;
+
     return {
       ok: true,
       roomId: room.roomId,
-      ticket: this.issueTicket(room, 1),
+      ticket: this.issueTicket(room, seat),
       expiresAt: room.expiresAt,
     };
   }
