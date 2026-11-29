@@ -9,6 +9,7 @@ import QRCode from '@/components/QRCode';
 import CopyButton from '@/components/CopyButton';
 import { Lock, Loader2, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { useT } from '@/i18n/useT';
+import { errorMessage } from '@/lib/errors';
 
 export default function CreateMessage() {
   const { t } = useT();
@@ -34,9 +35,7 @@ export default function CreateMessage() {
 
       if (imageBytes) {
         const hasText = !!text.trim();
-        const prefix = new TextEncoder().encode(
-          (hasText ? 'IMAGE_TEXT:' : 'IMAGE:') + imageType + '\x00'
-        );
+        const prefix = new TextEncoder().encode((hasText ? 'IMAGE_TEXT:' : 'IMAGE:') + imageType + '\x00');
         const imgArr = new Uint8Array(imageBytes);
 
         if (hasText) {
@@ -46,9 +45,12 @@ export default function CreateMessage() {
           const total = prefix.length + 4 + imgArr.length + textBytes.length;
           const combined = new Uint8Array(total);
           let off = 0;
-          combined.set(prefix, off); off += prefix.length;
-          combined.set(lenBuf, off); off += 4;
-          combined.set(imgArr, off); off += imgArr.length;
+          combined.set(prefix, off);
+          off += prefix.length;
+          combined.set(lenBuf, off);
+          off += 4;
+          combined.set(imgArr, off);
+          off += imgArr.length;
           combined.set(textBytes, off);
           plaintext = combined;
         } else {
@@ -88,8 +90,8 @@ export default function CreateMessage() {
       }
 
       setResult({ url, hasPassword: !!password });
-    } catch (err: any) {
-      setError(err.message || '创建失败，请重试');
+    } catch (err) {
+      setError(errorMessage(err, '创建失败，请重试'));
     } finally {
       setLoading(false);
     }
@@ -112,9 +114,7 @@ export default function CreateMessage() {
           </div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('create.resultTitle')}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            {result.hasPassword
-              ? t('create.resultDescPwd')
-              : t('create.resultDesc')}
+            {result.hasPassword ? t('create.resultDescPwd') : t('create.resultDesc')}
           </p>
         </div>
 
@@ -126,7 +126,9 @@ export default function CreateMessage() {
             </div>
             <div className="flex gap-2">
               <CopyButton text={result.url} preface={t('create.sharePreface')} />
-              <Button variant="outline" onClick={handleReset}>{t('create.another')}</Button>
+              <Button variant="outline" onClick={handleReset}>
+                {t('create.another')}
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -150,11 +152,7 @@ export default function CreateMessage() {
         <p className="text-xs text-gray-500 dark:text-gray-400">{t('create.subtitle')}</p>
       </div>
 
-      <Textarea
-        placeholder={t('create.placeholder')}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      <Textarea placeholder={t('create.placeholder')} value={text} onChange={(e) => setText(e.target.value)} />
 
       <div className="text-center text-sm text-gray-400 dark:text-gray-500">{t('create.orImage')}</div>
 
@@ -214,12 +212,7 @@ export default function CreateMessage() {
         <div className="bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 text-sm rounded-xl p-3">{error}</div>
       )}
 
-      <Button
-        className="w-full"
-        size="lg"
-        disabled={!hasContent || loading}
-        onClick={handleSubmit}
-      >
+      <Button className="w-full" size="lg" disabled={!hasContent || loading} onClick={handleSubmit}>
         {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('create.submit')}
       </Button>
     </div>

@@ -7,15 +7,29 @@ services:
       args:
         APP_VERSION: ${APP_VERSION:-dev}
     ports:
-      - "127.0.0.1:${PORT:-3001}:3001"
-      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
-      - "127.0.0.1:6379:6379"
+      - '127.0.0.1:${PORT:-3001}:3001'
+      - '127.0.0.1:${FRONTEND_PORT:-5173}:5173'
+      - '127.0.0.1:6379:6379'
+    env_file:
+      - .env
     environment:
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
-      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost}
+      # 容器内固定 3001；宿主机映射端口由 ports 使用 PORT。
+      - PORT=3001
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:5173}
       - MESSAGE_TTL_SECONDS=${MESSAGE_TTL_SECONDS:-3600}
+      - ROOM_TTL_SECONDS=${ROOM_TTL_SECONDS:-3600}
+      - ROOM_IDLE_SECONDS=${ROOM_IDLE_SECONDS:-3600}
+      # 反代之后必须为 1，否则限流看到的全是代理 IP。
+      - TRUST_PROXY=${TRUST_PROXY:-1}
+      - NODE_ENV=production
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/health']
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
     restart: unless-stopped
 
 volumes:

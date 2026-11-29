@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞
+    url: https://github.com/hmilyld/zerochat/security/advisories/new
+    about: 请通过 GitHub Security Advisories 私密报告，不要公开提交。
+  - name: 使用与部署文档
+    url: https://github.com/hmilyld/zerochat#readme
+    about: 提交 issue 前先查看 README 与 docs/。

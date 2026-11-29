@@ -56,7 +56,7 @@ start_redis() {
   echo "[INFO] Starting Redis container..."
   docker run -d \
     --name "$REDIS_CONTAINER_NAME" \
-    -p 6379:6379 \
+    -p 127.0.0.1:6379:6379 \
     redis:7-alpine \
     redis-server --appendonly yes >/dev/null
   sleep 1
@@ -98,6 +98,7 @@ do_start() {
     echo "[WARN] Backend is already running (PID: $(cat $BACKEND_PID_FILE))"
   else
     echo "[INFO] Starting backend..."
+    export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379}"
     nohup pnpm dev:backend > "$BACKEND_LOG" 2>&1 &
     echo $! > "$BACKEND_PID_FILE"
     echo "[INFO] Backend started (PID: $!)"

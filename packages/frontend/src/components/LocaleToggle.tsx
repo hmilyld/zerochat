@@ -19,7 +19,11 @@ export default function LocaleToggle() {
       className="text-xs font-medium px-2 py-1 rounded-lg bg-transparent hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer border-0 outline-none appearance-none"
     >
       {languages.map((lang) => (
-        <option key={lang.value} value={lang.value} className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+        <option
+          key={lang.value}
+          value={lang.value}
+          className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+        >
           {lang.label}
         </option>
       ))}

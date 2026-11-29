@@ -15,7 +15,10 @@ export default function About() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link to="/" className="inline-flex items-center justify-center w-9 h-9 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
+        <Link
+          to="/"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
+        >
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('about.title')}</h2>

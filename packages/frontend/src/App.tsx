@@ -35,10 +35,16 @@ function Header() {
         </Link>
 
         <div className="flex items-center gap-1">
-          <Link to="/chat" className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+          <Link
+            to="/chat"
+            className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          >
             {t('nav.chat')}
           </Link>
-          <Link to="/about" className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+          <Link
+            to="/about"
+            className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          >
             {t('nav.about')}
           </Link>
           <LocaleToggle />
@@ -53,9 +59,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-gray-50 dark:bg-gray-950 safe-bottom flex flex-col">
       <Header />
-      <main className="flex-1 mx-auto w-full max-w-lg md:max-w-xl lg:max-w-2xl px-4 py-6">
-        {children}
-      </main>
+      <main className="flex-1 mx-auto w-full max-w-lg md:max-w-xl lg:max-w-2xl px-4 py-6">{children}</main>
       <div className="py-4 text-center text-xs text-gray-400 dark:text-gray-500">
         ZeroChat &copy; ZChat.CC {new Date().getFullYear()} ({__APP_VERSION__})
       </div>
@@ -77,17 +81,48 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<PageWrapper><CreateMessage /></PageWrapper>} />
-      <Route path="/about" element={<PageWrapper><About /></PageWrapper>} />
-      <Route path="/chat" element={<PageWrapper><ChatEntry /></PageWrapper>} />
-      <Route path="/chat/:roomId" element={
-        <div className="min-h-dvh bg-gray-50 dark:bg-gray-950 safe-top">
-          <div className="mx-auto max-w-lg md:max-w-xl lg:max-w-2xl h-dvh flex flex-col">
-            <ChatRoom />
+      <Route
+        path="/"
+        element={
+          <PageWrapper>
+            <CreateMessage />
+          </PageWrapper>
+        }
+      />
+      <Route
+        path="/about"
+        element={
+          <PageWrapper>
+            <About />
+          </PageWrapper>
+        }
+      />
+      <Route
+        path="/chat"
+        element={
+          <PageWrapper>
+            <ChatEntry />
+          </PageWrapper>
+        }
+      />
+      <Route
+        path="/chat/:roomId"
+        element={
+          <div className="min-h-dvh bg-gray-50 dark:bg-gray-950 safe-top">
+            <div className="mx-auto max-w-lg md:max-w-xl lg:max-w-2xl h-dvh flex flex-col">
+              <ChatRoom />
+            </div>
           </div>
-        </div>
-      } />
-      <Route path="/read/:id" element={<PageWrapper><ReadMessage /></PageWrapper>} />
+        }
+      />
+      <Route
+        path="/read/:id"
+        element={
+          <PageWrapper>
+            <ReadMessage />
+          </PageWrapper>
+        }
+      />
     </Routes>
   );
 }

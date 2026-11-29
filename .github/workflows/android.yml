@@ -41,7 +41,7 @@ jobs:
       - name: Install workspace dependencies for the relay E2E test
         working-directory: .
         run: |
-          npm install -g pnpm@10
+          npm install -g pnpm@10.34.9
           pnpm install --frozen-lockfile
 
       - name: Build and unit test

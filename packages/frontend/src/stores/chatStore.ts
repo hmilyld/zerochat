@@ -67,10 +67,8 @@ export const useChatStore = create<ChatState>((set) => ({
   setRoomInfo: (roomId, userId) => set({ roomId, userId }),
   setPeerKey: (publicKey, salt) => set({ peerPublicKey: publicKey, peerSalt: salt }),
   setAesKey: (key) => set({ aesKey: key }),
-  addEncryptedMessage: (msg) =>
-    set((s) => ({ encryptedMessages: [...s.encryptedMessages, msg] })),
-  addDecryptedMessage: (msg) =>
-    set((s) => ({ decryptedMessages: [...s.decryptedMessages, msg] })),
+  addEncryptedMessage: (msg) => set((s) => ({ encryptedMessages: [...s.encryptedMessages, msg] })),
+  addDecryptedMessage: (msg) => set((s) => ({ decryptedMessages: [...s.decryptedMessages, msg] })),
   setPeerTyping: (v) => set({ peerTyping: v }),
   setPeerConnected: (v) => set({ peerConnected: v }),
   setError: (err) => set({ error: err }),

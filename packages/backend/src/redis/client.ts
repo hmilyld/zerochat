@@ -47,7 +47,7 @@ export async function createRoom(roomId: string): Promise<void> {
   await redis.expire(`room:${roomId}`, ROOM_TTL);
 }
 
-export async function joinRoom(roomId: string, userId: string): Promise<number> {
+export async function joinRoom(roomId: string, _userId: string): Promise<number> {
   const key = `room:${roomId}`;
   const exists = await redis.exists(key);
   if (!exists) return -1;

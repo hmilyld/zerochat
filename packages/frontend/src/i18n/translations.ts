@@ -89,7 +89,8 @@ const zh: Translations = {
   'about.noTracking': '零追踪',
   'about.noTrackingDesc': '无需注册、无需登录、不收集任何个人信息、不使用 Cookie。您的隐私是我们设计的核心。',
   'about.technical': '技术细节',
-  'about.technicalDesc': 'ECDH-X25519 密钥协商 · HKDF-SHA256 密钥派生 · AES-256-GCM 对称加密 · WebSocket 盲转发 · Redis 即焚存储',
+  'about.technicalDesc':
+    'ECDH-X25519 密钥协商 · HKDF-SHA256 密钥派生 · AES-256-GCM 对称加密 · WebSocket 盲转发 · Redis 即焚存储',
 };
 
 const en: Translations = {
@@ -171,15 +172,19 @@ const en: Translations = {
   'chat.peerJoined': 'The other party has joined',
 
   'about.title': 'About ZeroChat',
-  'about.intro': 'ZeroChat is a web-based private communication tool offering burn-after-reading messages and end-to-end encrypted chat rooms.',
+  'about.intro':
+    'ZeroChat is a web-based private communication tool offering burn-after-reading messages and end-to-end encrypted chat rooms.',
   'about.zeroTrust': 'Zero Trust Architecture',
-  'about.zeroTrustDesc': 'All encryption and decryption happens on your device. The server never sees plaintext or keys.',
+  'about.zeroTrustDesc':
+    'All encryption and decryption happens on your device. The server never sees plaintext or keys.',
   'about.e2e': 'End-to-End Encryption',
   'about.e2eDesc': 'Chat rooms use ECDH key exchange + AES-256-GCM. Even the server cannot decrypt your messages.',
   'about.burnAfter': 'Burn After Reading',
-  'about.burnAfterDesc': 'One-time messages are deleted from the server immediately after viewing. Chat rooms can be destroyed by either party, wiping all records.',
+  'about.burnAfterDesc':
+    'One-time messages are deleted from the server immediately after viewing. Chat rooms can be destroyed by either party, wiping all records.',
   'about.noTracking': 'Zero Tracking',
-  'about.noTrackingDesc': 'No registration, no login, no personal data collection, no cookies. Your privacy is at the core of our design.',
+  'about.noTrackingDesc':
+    'No registration, no login, no personal data collection, no cookies. Your privacy is at the core of our design.',
   'about.technical': 'Technical Details',
   'about.technicalDesc': 'ECDH-X25519 · HKDF-SHA256 · AES-256-GCM · WebSocket Blind Relay · Redis Burn Storage',
 };
@@ -252,7 +257,8 @@ const ja: Translations = {
   'chat.confirm': '確認',
   'chat.cancel': 'キャンセル',
   'chat.invite': '相手を招待',
-  'chat.inviteDesc': 'ルームIDまたは以下のリンクを相手に送信してください。相手はホームページから「既存のルームに参加」をクリックして入力します。',
+  'chat.inviteDesc':
+    'ルームIDまたは以下のリンクを相手に送信してください。相手はホームページから「既存のルームに参加」をクリックして入力します。',
   'chat.copyRoomId': 'ルームIDをコピー',
   'chat.copyLink': 'リンクをコピー',
   'chat.sharePreface': 'リンクをクリックして、暗号化チャットを開始',
@@ -263,17 +269,23 @@ const ja: Translations = {
   'chat.peerJoined': '相手が参加しました',
 
   'about.title': 'ZeroChat について',
-  'about.intro': 'ZeroChatは、既読後消去メッセージとエンドツーエンド暗号化チャットルームを提供するWebベースのプライベート通信ツールです。',
+  'about.intro':
+    'ZeroChatは、既読後消去メッセージとエンドツーエンド暗号化チャットルームを提供するWebベースのプライベート通信ツールです。',
   'about.zeroTrust': 'ゼロトラストアーキテクチャ',
-  'about.zeroTrustDesc': 'すべての暗号化と復号はお使いのデバイス上で行われます。サーバーが平文やキーを目にすることは決してありません。',
+  'about.zeroTrustDesc':
+    'すべての暗号化と復号はお使いのデバイス上で行われます。サーバーが平文やキーを目にすることは決してありません。',
   'about.e2e': 'エンドツーエンド暗号化',
-  'about.e2eDesc': 'チャットルームはECDH鍵交換 + AES-256-GCM暗号化を使用しています。サーバーでさえメッセージを復号できません。',
+  'about.e2eDesc':
+    'チャットルームはECDH鍵交換 + AES-256-GCM暗号化を使用しています。サーバーでさえメッセージを復号できません。',
   'about.burnAfter': '既読後消去',
-  'about.burnAfterDesc': '一度きりのメッセージは相手が閲覧後すぐにサーバーから削除されます。チャットルームはどちらかが破棄ボタンを押すと全ての記録が消去されます。',
+  'about.burnAfterDesc':
+    '一度きりのメッセージは相手が閲覧後すぐにサーバーから削除されます。チャットルームはどちらかが破棄ボタンを押すと全ての記録が消去されます。',
   'about.noTracking': 'ゼロトラッキング',
-  'about.noTrackingDesc': '登録不要、ログイン不要、個人情報収集なし、Cookie不使用。プライバシーは私たちの設計の中核です。',
+  'about.noTrackingDesc':
+    '登録不要、ログイン不要、個人情報収集なし、Cookie不使用。プライバシーは私たちの設計の中核です。',
   'about.technical': '技術詳細',
-  'about.technicalDesc': 'ECDH-X25519 鍵交換 · HKDF-SHA256 鍵導出 · AES-256-GCM 対称暗号化 · WebSocket ブラインドリレー · Redis 即時消去ストレージ',
+  'about.technicalDesc':
+    'ECDH-X25519 鍵交換 · HKDF-SHA256 鍵導出 · AES-256-GCM 対称暗号化 · WebSocket ブラインドリレー · Redis 即時消去ストレージ',
 };
 
 const ko: Translations = {
@@ -344,7 +356,8 @@ const ko: Translations = {
   'chat.confirm': '확인',
   'chat.cancel': '취소',
   'chat.invite': '상대방 초대',
-  'chat.inviteDesc': '방 ID 또는 아래 링크를 상대방에게 보내세요. 상대방은 홈페이지에서 "기존 방 참여"를 클릭하여 입력할 수 있습니다.',
+  'chat.inviteDesc':
+    '방 ID 또는 아래 링크를 상대방에게 보내세요. 상대방은 홈페이지에서 "기존 방 참여"를 클릭하여 입력할 수 있습니다.',
   'chat.copyRoomId': '방 ID 복사',
   'chat.copyLink': '링크 복사',
   'chat.sharePreface': '링크를 클릭하여 암호화 채팅 시작',
@@ -357,15 +370,19 @@ const ko: Translations = {
   'about.title': 'ZeroChat 정보',
   'about.intro': 'ZeroChat은 열람 후 소멸 메시지와 종단간 암호화 채팅방을 제공하는 웹 기반 비공개 통신 도구입니다.',
   'about.zeroTrust': '제로 트러스트 아키텍처',
-  'about.zeroTrustDesc': '모든 암호화 및 복호화는 사용자의 기기에서 수행됩니다. 서버는 평문이나 키를 절대 볼 수 없습니다.',
+  'about.zeroTrustDesc':
+    '모든 암호화 및 복호화는 사용자의 기기에서 수행됩니다. 서버는 평문이나 키를 절대 볼 수 없습니다.',
   'about.e2e': '종단간 암호화',
   'about.e2eDesc': '채팅방은 ECDH 키 교환 + AES-256-GCM 암호화를 사용합니다. 서버조차도 메시지를 복호화할 수 없습니다.',
   'about.burnAfter': '열람 후 소멸',
-  'about.burnAfterDesc': '일회성 메시지는 상대방이 열람한 후 즉시 서버에서 삭제됩니다. 채팅방은 어느 한쪽이 파기 버튼을 누르면 모든 기록이 삭제됩니다.',
+  'about.burnAfterDesc':
+    '일회성 메시지는 상대방이 열람한 후 즉시 서버에서 삭제됩니다. 채팅방은 어느 한쪽이 파기 버튼을 누르면 모든 기록이 삭제됩니다.',
   'about.noTracking': '제로 트래킹',
-  'about.noTrackingDesc': '등록 불필요, 로그인 불필요, 개인정보 수집 없음, 쿠키 사용 안 함. 프라이버시는 우리 디자인의 핵심입니다.',
+  'about.noTrackingDesc':
+    '등록 불필요, 로그인 불필요, 개인정보 수집 없음, 쿠키 사용 안 함. 프라이버시는 우리 디자인의 핵심입니다.',
   'about.technical': '기술 세부사항',
-  'about.technicalDesc': 'ECDH-X25519 키 교환 · HKDF-SHA256 키 파생 · AES-256-GCM 대칭 암호화 · WebSocket 블라인드 릴레이 · Redis 즉시 소멸 저장소',
+  'about.technicalDesc':
+    'ECDH-X25519 키 교환 · HKDF-SHA256 키 파생 · AES-256-GCM 대칭 암호화 · WebSocket 블라인드 릴레이 · Redis 즉시 소멸 저장소',
 };
 
 const ru: Translations = {
@@ -447,17 +464,23 @@ const ru: Translations = {
   'chat.peerJoined': 'Собеседник присоединился',
 
   'about.title': 'О ZeroChat',
-  'about.intro': 'ZeroChat — это веб-инструмент для приватного общения с самоуничтожающимися сообщениями и сквозным шифрованием чатов.',
+  'about.intro':
+    'ZeroChat — это веб-инструмент для приватного общения с самоуничтожающимися сообщениями и сквозным шифрованием чатов.',
   'about.zeroTrust': 'Архитектура нулевого доверия',
-  'about.zeroTrustDesc': 'Всё шифрование и расшифровка выполняется на вашем устройстве. Сервер никогда не видит открытый текст или ключи.',
+  'about.zeroTrustDesc':
+    'Всё шифрование и расшифровка выполняется на вашем устройстве. Сервер никогда не видит открытый текст или ключи.',
   'about.e2e': 'Сквозное шифрование',
-  'about.e2eDesc': 'Чат-комнаты используют обмен ключами ECDH + шифрование AES-256-GCM. Даже сервер не может расшифровать ваши сообщения.',
+  'about.e2eDesc':
+    'Чат-комнаты используют обмен ключами ECDH + шифрование AES-256-GCM. Даже сервер не может расшифровать ваши сообщения.',
   'about.burnAfter': 'Самоуничтожение после прочтения',
-  'about.burnAfterDesc': 'Одноразовые сообщения удаляются с сервера сразу после просмотра. Чат-комнаты могут быть уничтожены любой стороной с удалением всех записей.',
+  'about.burnAfterDesc':
+    'Одноразовые сообщения удаляются с сервера сразу после просмотра. Чат-комнаты могут быть уничтожены любой стороной с удалением всех записей.',
   'about.noTracking': 'Нулевое отслеживание',
-  'about.noTrackingDesc': 'Без регистрации, без входа, без сбора личных данных, без файлов cookie. Приватность — основа нашего дизайна.',
+  'about.noTrackingDesc':
+    'Без регистрации, без входа, без сбора личных данных, без файлов cookie. Приватность — основа нашего дизайна.',
   'about.technical': 'Технические детали',
-  'about.technicalDesc': 'ECDH-X25519 · HKDF-SHA256 · AES-256-GCM · WebSocket слепая ретрансляция · Redis мгновенное хранение',
+  'about.technicalDesc':
+    'ECDH-X25519 · HKDF-SHA256 · AES-256-GCM · WebSocket слепая ретрансляция · Redis мгновенное хранение',
 };
 
 export const translations: Record<string, Translations> = { en, zh, ja, ko, ru };

@@ -13,10 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
-const outFile = path.join(
-  repoRoot,
-  'packages/android/core/crypto/src/test/resources/zc1.json',
-);
+const outFile = path.join(repoRoot, 'packages/android/core/crypto/src/test/resources/zc1.json');
 
 const hex = (buf) => Buffer.from(buf).toString('hex');
 const fromBase64Url = (s) => Buffer.from(s, 'base64url');
@@ -84,16 +81,8 @@ const confirmKeyB = expand(prk, 'ZC/1 confirm b', 32);
 const sasRaw = expand(prk, 'ZC/1 sas', 8);
 const sasValue = sasRaw.readUInt32BE(0) % 1_000_000;
 
-const confirmA = crypto
-  .createHmac('sha256', confirmKeyA)
-  .update('confirm a')
-  .update(transcript)
-  .digest();
-const confirmB = crypto
-  .createHmac('sha256', confirmKeyB)
-  .update('confirm b')
-  .update(transcript)
-  .digest();
+const confirmA = crypto.createHmac('sha256', confirmKeyA).update('confirm a').update(transcript).digest();
+const confirmB = crypto.createHmac('sha256', confirmKeyB).update('confirm b').update(transcript).digest();
 
 const text = 'hello 零聊';
 const textPlaintext = Buffer.from(text, 'utf8');

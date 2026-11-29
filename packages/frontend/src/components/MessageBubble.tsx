@@ -20,18 +20,11 @@ export default function MessageBubble({ message }: Props) {
         }`}
       >
         {message.isImage ? (
-          <img
-            src={message.imageUrl}
-            alt="Shared"
-            className="max-w-full rounded-lg"
-            loading="lazy"
-          />
+          <img src={message.imageUrl} alt="Shared" className="max-w-full rounded-lg" loading="lazy" />
         ) : (
           <p className="whitespace-pre-wrap break-words">{message.content}</p>
         )}
-        <p className={`text-[10px] mt-1 ${message.fromMe ? 'text-blue-200' : 'text-gray-400'}`}>
-          {time}
-        </p>
+        <p className={`text-[10px] mt-1 ${message.fromMe ? 'text-blue-200' : 'text-gray-400'}`}>{time}</p>
       </div>
     </div>
   );

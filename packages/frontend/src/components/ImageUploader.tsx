@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import imageCompression from 'browser-image-compression';
+import imageCompressionLibUrl from 'browser-image-compression/dist/browser-image-compression.js?url';
 import { Button } from '@/components/ui/button';
 import { Camera, Upload, X } from 'lucide-react';
 import { useT } from '@/i18n/useT';
@@ -22,6 +23,8 @@ export default function ImageUploader({ onImageReady, onClear }: Props) {
         maxSizeMB: 0.5,
         maxWidthOrHeight: 1200,
         useWebWorker: true,
+        // 使用打包进站点的 worker 库，避免 worker 运行时从 CDN 加载脚本。
+        libURL: imageCompressionLibUrl,
         fileType: 'image/webp',
       });
       const buf = await compressed.arrayBuffer();
@@ -84,13 +87,7 @@ export default function ImageUploader({ onImageReady, onClear }: Props) {
           </Button>
         </div>
       )}
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        onChange={handleFileChange}
-        className="hidden"
-      />
+      <input ref={fileRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
     </div>
   );
 }

@@ -15,10 +15,23 @@ const BASE = (process.env.RELAY ?? 'http://100.116.170.8:8080').replace(/\/$/, '
 const VERSION = 1;
 
 const TYPE = {
-  HELLO: 0x01, HELLO_OK: 0x02, UNSUPPORTED_VERSION: 0x03,
-  KEY_INIT: 0x10, KEY_RESP: 0x11, KEY_CONFIRM: 0x12, KEY_CONFIRMED: 0x13,
-  TEXT: 0x20, IMAGE: 0x21, FILE: 0x22, TYPING: 0x30, ACK: 0x31,
-  BYE: 0x40, PEER_JOINED: 0x50, PEER_LEFT: 0x51, ROOM_CLOSED: 0x52, SESSION_RESET: 0x53,
+  HELLO: 0x01,
+  HELLO_OK: 0x02,
+  UNSUPPORTED_VERSION: 0x03,
+  KEY_INIT: 0x10,
+  KEY_RESP: 0x11,
+  KEY_CONFIRM: 0x12,
+  KEY_CONFIRMED: 0x13,
+  TEXT: 0x20,
+  IMAGE: 0x21,
+  FILE: 0x22,
+  TYPING: 0x30,
+  ACK: 0x31,
+  BYE: 0x40,
+  PEER_JOINED: 0x50,
+  PEER_LEFT: 0x51,
+  ROOM_CLOSED: 0x52,
+  SESSION_RESET: 0x53,
   ERROR: 0x7f,
 } as const;
 
@@ -88,7 +101,11 @@ function open(key: Buffer, type: number, seq: number, ciphertext: Buffer): Buffe
 }
 
 interface Keys {
-  kA2B: Buffer; kB2A: Buffer; kcA: Buffer; kcB: Buffer; sas: string;
+  kA2B: Buffer;
+  kB2A: Buffer;
+  kcA: Buffer;
+  kcB: Buffer;
+  sas: string;
 }
 
 function deriveKeys(ss: Buffer, roomId: Buffer, pubA: Buffer, pubB: Buffer): { keys: Keys; transcript: Buffer } {
@@ -333,7 +350,7 @@ function onFrame(buf: Buffer) {
       const mimeLen = plain[1 + nameLen] as number;
       const mime = plain.subarray(2 + nameLen, 2 + nameLen + mimeLen).toString('ascii');
       const body = plain.subarray(2 + nameLen + mimeLen);
-      const out = `/var/tmp/opencode/file-${Date.now()}-${name.replace(/[^\w.\-]/g, '_')}`;
+      const out = `/var/tmp/opencode/file-${Date.now()}-${name.replace(/[^\w.-]/g, '_')}`;
       fs.writeFileSync(out, body);
       ack(seq);
       console.log(`[peer] file ${name} (${mime}, ${body.length} bytes) -> ${out}`);

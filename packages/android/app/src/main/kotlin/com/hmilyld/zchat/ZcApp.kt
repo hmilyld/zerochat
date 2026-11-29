@@ -16,7 +16,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /**
- * 手写依赖容器（见 `docs/ANDROID-PLAN.md` §11.2 偏离项 D5）。
+ * 手写依赖容器（见 `docs/ANDROID.md` §7 已知偏离 D5）。
  *
  * 状态全部是应用级的：房间生命周期长于单个页面，放到 ViewModel 里会在
  * 导航时被销毁。

@@ -72,13 +72,7 @@ export function errorFrame(code: number, retryAfterSec = 0): Buffer {
 }
 
 export function helloOk(seat: 0 | 1, peerPresent: boolean, resumeToken: Buffer): Buffer {
-  return frame(
-    FrameType.HELLO_OK,
-    Buffer.concat([
-      Buffer.from([VERSION, seat, peerPresent ? 1 : 0]),
-      resumeToken,
-    ]),
-  );
+  return frame(FrameType.HELLO_OK, Buffer.concat([Buffer.from([VERSION, seat, peerPresent ? 1 : 0]), resumeToken]));
 }
 
 export function peerJoined(seat: 0 | 1): Buffer {
