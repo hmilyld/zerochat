@@ -30,10 +30,10 @@ export interface RoomTimings {
 }
 
 export const DEFAULT_TIMINGS: RoomTimings = {
-  waitingMs: Number(process.env.WAITING_MS ?? 60_000),
+  waitingMs: Number(process.env.WAITING_MS ?? 3 * 60_000),
   graceMs: Number(process.env.GRACE_MS ?? 60_000),
   ticketMs: Number(process.env.TICKET_MS ?? 30_000),
-  idleMs: 15 * 60_000,
+  idleMs: Number(process.env.IDLE_MS ?? 10 * 60_000),
   helloTimeoutMs: 5_000,
 };
 

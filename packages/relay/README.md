@@ -5,12 +5,15 @@ ZC/1 盲中继服务（`docs/BACKEND-CHANGES.md`）。只做房间生命周期�
 ## 运行
 
 ```bash
-# 开发
+# 开发（tsx 直跑源码）
 PORT=3002 pnpm --filter @zerochat/relay dev
 
-# 反代之后必须打开，否则限流会把所有人算成同一个 IP
+# 按发布方式本地跑：先编译，再跑 dist
+pnpm --filter @zerochat/relay build
 TRUST_PROXY=1 PORT=3002 pnpm --filter @zerochat/relay start
 ```
+
+部署（镜像、反代、超时参数）见 `docs/DEPLOY-RELAY.md`。
 
 ## 端点
 

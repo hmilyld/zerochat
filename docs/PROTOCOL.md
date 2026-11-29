@@ -210,11 +210,11 @@ WAITING(60s) --B 加入--> ACTIVE --任一方 BYE--> DESTROYED
      |                      +--一方掉线--> DISCONNECTED(60s) --resume--> ACTIVE(重新握手)
      |                                          |
      +--超时--> DESTROYED(3)                    +--超时--> DESTROYED
-                            ACTIVE 空闲 15min --> DESTROYED(2)
+                            ACTIVE 空闲 10min --> DESTROYED(2)
 ```
 
 - **WAITING**：只有 A 在线。60 秒内无 B 加入 → 销毁，A 收到 `ROOM_CLOSED(3)`。
-- **ACTIVE**：两人都在。15 分钟无数据帧 → 销毁。
+- **ACTIVE**：两人都在。10 分钟无数据帧 → 销毁。
 - **DISCONNECTED**：一方 socket 断开，向另一方发 `PEER_LEFT(seat, 2)`。60 秒内可用 `resumeToken` 重连；重连成功后向双方发 `SESSION_RESET`，**必须重新握手**（旧密钥与 seq 全部作废）。
 - **DESTROYED**：立即删除房间元数据与 `code → roomId` 索引，广播 `ROOM_CLOSED(reason)` 并关闭两条连接。
 - `code` 在房间销毁后立即释放，可被新房间复用。

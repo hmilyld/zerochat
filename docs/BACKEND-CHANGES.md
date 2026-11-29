@@ -81,7 +81,7 @@ type Room = {
 ```
 
 - 索引：`Map<roomId, Room>` + `Map<code, roomId>`。
-- 定时器：`WAITING` 60s、`ACTIVE` 空闲 15min、`DISCONNECTED` 宽限 60s。销毁时**必须同时清掉三个定时器**，否则会泄漏。
+- 定时器：`WAITING` 3min、`ACTIVE` 空闲 10min、`DISCONNECTED` 宽限 60s。销毁时**必须同时清掉三个定时器**，否则会泄漏。
 - **不存消息**，任何帧的内容都不落盘、不进日志。
 - 重启即清空：这符合"退出即销毁"的语义，是特性不是缺陷。
 - 多实例需求出现时再加 Redis（`SET NX` 占位 + pub/sub 转发），接口不变。
@@ -115,7 +115,7 @@ type Room = {
 | 1 | `code` 原子占位，冲突重生成，销毁即释放 | 并发创建 1000 次不出现重复 code |
 | 2 | `ticket` 单次使用、30s 过期、绑定 seat | 复用同一 ticket 第二次必失败 |
 | 3 | 第三个连接必拒 | 用三个 ticket 试，第三个 409 |
-| 4 | `WAITING` 60s、`DISCONNECTED` 60s、空闲 15min 三个超时都生效 | 定时器单测 + 手动计时 |
+| 4 | `WAITING` 3min、`DISCONNECTED` 60s、空闲 10min 三个超时都生效 | 定时器单测 + 手动计时 |
 | 5 | 销毁时广播 `ROOM_CLOSED` 并关闭两条连接 | 一方 `BYE`，另一方 1s 内收到并断开 |
 | 6 | 日志不含 code / ticket / payload | 抓一次完整会话日志做审阅 |
 
@@ -125,7 +125,7 @@ type Room = {
 
 - 单容器即可：`relay`（无静态站、无 Redis）。若与现有镜像合并，注意端口不要冲突（现有 3001/5173/6379 已被占用，建议 relay 用 3002）。
 - **TLS 必须在反代终止**；`/v1/ws` 需要透传 `Upgrade` 与 `Connection` 头。
-- 反代 `proxy_read_timeout` 必须 ≥ 120s，否则长连接会被无故切断（现有聊天室 1 小时空闲的设计对反代是坏消息，新协议空闲 15 分钟，仍要调大）。
+- 反代 `proxy_read_timeout` 必须 ≥ 120s，否则长连接会被无故切断（现有聊天室 1 小时空闲的设计对反代是坏消息，新协议空闲 10 分钟，仍要调大）。
 - `client_max_body_size` 与 WS `maxPayload` 都设 1 MiB，两处必须一致。
 - 健康检查 `/v1/health`。
 - 结构化日志字段：`event`、`roomId` 前 6 字符、`seat`、`reason`、`durationMs`、`errorCode`。**禁止**记录 `code`、`ticket`、`resumeToken`、任何帧 payload。
