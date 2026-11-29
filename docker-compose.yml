@@ -1,5 +1,6 @@
 services:
   app:
+    image: ghcr.io/hmilyld/zerochat:${APP_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile

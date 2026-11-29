@@ -1,6 +1,8 @@
-.PHONY: dev dev-stop dev-restart dev-status dev-logs up build push down logs clean help
+.PHONY: dev dev-stop dev-restart dev-status dev-logs up build push pull down logs clean help
 
+APP_IMAGE := ghcr.io/hmilyld/zerochat
 APP_VERSION := $(shell git log -1 --format=%cd --date=format:%Y%m%d)-$(shell git rev-parse --short HEAD)
+APP_TAG ?= latest
 
 help: ## 显示帮助信息
 	@echo "ZeroChat Makefile"
@@ -15,7 +17,8 @@ help: ## 显示帮助信息
 	@echo "Docker:"
 	@echo "  make up               构建并启动服务"
 	@echo "  make build            仅构建镜像"
-	@echo "  make push             推送镜像到 Docker Hub"
+	@echo "  make push             推送镜像到 GHCR"
+	@echo "  make pull             拉取已发布镜像（APP_TAG，默认 latest）"
 	@echo "  make down             停止服务"
 	@echo "  make logs             查看日志"
 	@echo "  make clean            清理 Docker 资源"
@@ -39,11 +42,14 @@ up: ## 构建并启动服务
 	APP_VERSION=$(APP_VERSION) docker compose up -d --build
 
 build: ## 仅构建镜像
-	docker build -t hmilyld/zerochat:$(APP_VERSION) --build-arg APP_VERSION=$(APP_VERSION) . && \
-	docker tag hmilyld/zerochat:$(APP_VERSION) hmilyld/zerochat:latest
+	docker build -t $(APP_IMAGE):$(APP_VERSION) --build-arg APP_VERSION=$(APP_VERSION) . && \
+	docker tag $(APP_IMAGE):$(APP_VERSION) $(APP_IMAGE):latest
 
-push: ## 推送镜像到 Docker Hub
-	docker push hmilyld/zerochat:$(APP_VERSION) && docker push hmilyld/zerochat:latest
+push: ## 推送镜像到 GHCR（需要先 docker login ghcr.io）
+	docker push $(APP_IMAGE):$(APP_VERSION) && docker push $(APP_IMAGE):latest
+
+pull: ## 拉取已发布镜像
+	APP_TAG=$(APP_TAG) docker compose pull
 
 down: ## 停止服务
 	docker compose down
