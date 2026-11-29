@@ -4,8 +4,11 @@
 
 ## [Unreleased]
 
+## [android-v0.5.6] - 2026-11-29
+
 ### Changed
 
+- 加入房间页：8 位号码框均分整行宽度；输满 8 位自动加入；键盘自动弹起时内容略偏上，避免被遮挡。
 - 发布流程拆分为三个独立组件：Android 用 `android-v*` tag，Web 用 `web-v*`，Relay 用 `relay-v*`；只有 Android 创建 GitHub Release，Web/relay 只发布镜像。
 
 ## [0.5.5] - 2026-11-29
