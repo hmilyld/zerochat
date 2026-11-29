@@ -1,0 +1,61 @@
+name: Android
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/android/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'packages/android/**'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.2 build-tools;37.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # RelayEndToEndTest 会启动真实的 packages/relay 子进程；
+      # 没有 node 依赖时该用例会自动跳过（Assume），这里刻意不跳过。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install workspace dependencies for the relay E2E test
+        working-directory: .
+        run: |
+          npm install -g pnpm@10
+          pnpm install --frozen-lockfile
+
+      - name: Build and unit test
+        run: >
+          ./gradlew
+          :app:assembleDebug
+          :core:crypto:test
+          :core:network:test
+          :core:data:testDebugUnitTest
+          --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zchat-debug-apk
+          path: packages/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

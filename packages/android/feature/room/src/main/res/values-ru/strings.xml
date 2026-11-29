@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Зашифрованная комната</string>
+    <string name="home_subtitle">Без регистрации · выход удаляет комнату</string>
+    <string name="action_create_room">Создать комнату</string>
+    <string name="action_join_room">Ввести код комнаты</string>
+
+    <string name="create_title">Ожидание собеседника</string>
+    <string name="create_hint">Комната откроется, как только он введёт код</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">Создаём комнату…</string>
+    <string name="create_remaining">Осталось %1$d с</string>
+    <string name="create_code_a11y">Код комнаты %1$s</string>
+
+    <string name="join_title">Войти в комнату</string>
+    <string name="join_hint">Собеседник продиктует его голосом</string>
+    <string name="join_code_label">Код комнаты</string>
+    <string name="join_submit">Войти</string>
+
+    <string name="error_room_not_found">Комнаты с таким кодом нет.</string>
+    <string name="error_room_full">В этой комнате уже двое.</string>
+    <string name="error_room_expired">Срок действия комнаты истёк.</string>
+    <string name="error_rate_limited">Слишком много попыток. Подождите немного.</string>
+    <string name="error_network">Сеть недоступна.</string>
+    <string name="error_handshake">Не удалось установить защищённое соединение.</string>
+    <string name="error_unknown">Что-то пошло не так.</string>
+
+    <string name="action_back">Назад</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="home_headline">Начать приватный разговор</string>
+    <string name="home_footnote">Сквозное шифрование · ничего не сохраняется</string>
+    <string name="create_label">Продиктуйте это число собеседнику</string>
+    <string name="create_copy">Скопировать число</string>
+    <string name="create_copied">Скопировано</string>
+    <string name="join_label">Введите 8-значное число</string>
+    <string name="join_joining">Входим…</string>
+    <string name="theme_appearance">Оформление</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+
+    <string name="home_about">О приложении</string>
+    <string name="about_title">О приложении</string>
+    <string name="about_intro">Приватный чат без аккаунта. Двое, одна комната — ушли, и она исчезла.</string>
+    <string name="about_point_e2e">Сообщения шифруются на устройстве, relay их только пересылает.</string>
+    <string name="about_point_account">Без аккаунта и номера телефона. Контакты не читаются.</string>
+    <string name="about_point_nostore">Ни телефон, ни relay ничего не пишут на диск.</string>
+    <string name="about_source">Исходный код</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_licenses">Открытый исходный код. Для приватных разговоров.</string>
+    <string name="language_title">Язык</string>
+    <string name="language_system">Как в системе</string>
+</resources>

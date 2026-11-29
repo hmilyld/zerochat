@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Encrypted room</string>
+    <string name="home_subtitle">No account · destroyed when you leave</string>
+    <string name="action_create_room">Create room</string>
+    <string name="action_join_room">Enter a room code</string>
+
+    <string name="create_title">Waiting for the other person</string>
+    <string name="create_hint">The room opens as soon as they enter it</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">Creating room…</string>
+    <string name="create_remaining">%1$d s left</string>
+    <string name="create_code_a11y">Room code %1$s</string>
+
+    <string name="join_title">Join room</string>
+    <string name="join_hint">They tell you the number by voice</string>
+    <string name="join_code_label">Room code</string>
+    <string name="join_submit">Join</string>
+
+    <string name="error_room_not_found">No room with that code.</string>
+    <string name="error_room_full">That room already has two people.</string>
+    <string name="error_room_expired">The room has expired.</string>
+    <string name="error_rate_limited">Too many attempts. Wait a moment.</string>
+    <string name="error_network">Network unavailable.</string>
+    <string name="error_handshake">Secure handshake failed.</string>
+    <string name="error_unknown">Something went wrong.</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="home_headline">Start a private conversation</string>
+    <string name="home_footnote">End-to-end encrypted · nothing stored</string>
+    <string name="create_label">Read this number to the other person</string>
+    <string name="create_copy">Copy number</string>
+    <string name="create_copied">Copied</string>
+    <string name="join_label">Enter their 8-digit number</string>
+    <string name="join_joining">Joining…</string>
+    <string name="theme_appearance">Appearance</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <string name="home_about">About</string>
+    <string name="about_title">About</string>
+    <string name="about_intro">A private chat that needs no account. Two people, one room, gone when you leave.</string>
+    <string name="about_point_e2e">Messages are encrypted on your device. The relay only forwards them.</string>
+    <string name="about_point_account">No account, no phone number, no contacts.</string>
+    <string name="about_point_nostore">Nothing is written to disk, on your phone or on the relay.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_licenses">Open source, built for private conversations.</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">Follow system</string>
+</resources>

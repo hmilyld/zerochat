@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自适应图标前景：白色盾牌 + 与底色同色的钥匙孔。108dp 画布，图形收在 66dp 安全区内并留出边距。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 L75,39 L75,55 C75,67 65,75 54,80 C43,75 33,67 33,55 L33,39 Z" />
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M54,46 m-4.6,0 a4.6,4.6 0 1,0 9.2,0 a4.6,4.6 0 1,0 -9.2,0" />
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M51.1,51 H56.9 L58.8,65 H49.2 Z" />
+</vector>

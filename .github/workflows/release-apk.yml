@@ -1,0 +1,95 @@
+name: Release APK
+
+# 打 v* 标签即发布：标签必须与 app/build.gradle.kts 里的 versionName 一致。
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag against versionName
+        id: version
+        run: |
+          version_name=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)
+          version_code=$(sed -n 's/.*versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts | head -1)
+          if [ -z "$version_name" ] || [ -z "$version_code" ]; then
+            echo "无法从 app/build.gradle.kts 读取 versionName/versionCode" >&2
+            exit 1
+          fi
+          if [ "v$version_name" != "$GITHUB_REF_NAME" ]; then
+            echo "标签 $GITHUB_REF_NAME 与 versionName $version_name 不一致；先改版本号再打标签。" >&2
+            exit 1
+          fi
+          echo "name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "code=$version_code" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.2 build-tools;37.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "缺少 ANDROID_KEYSTORE_BASE64（以及另外三个签名 secret），无法发布签名包。" >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          cat > keystore.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Build signed release
+        run: >
+          ./gradlew
+          :app:assembleRelease
+          -PzchatRelayBaseUrl=https://relay.zchat.cc
+          --stacktrace
+
+      - name: Verify signature
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
+
+      - name: Name artifact
+        id: artifact
+        run: |
+          apk="zchat-${{ steps.version.outputs.name }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: ZeroChat ${{ steps.version.outputs.name }}
+          files: |
+            packages/android/${{ steps.artifact.outputs.path }}
+            packages/android/${{ steps.artifact.outputs.path }}.sha256
+          fail_on_unmatched_files: true
+          generate_release_notes: true

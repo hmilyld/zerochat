@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 相机临时文件与收到的文档；只暴露这两个子目录。 -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+    <cache-path name="received" path="received/" />
+</paths>

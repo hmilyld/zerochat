@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">암호화된 방</string>
+    <string name="home_subtitle">가입 없음 · 나가면 삭제</string>
+    <string name="action_create_room">방 만들기</string>
+    <string name="action_join_room">방 코드 입력</string>
+
+    <string name="create_title">상대를 기다리는 중</string>
+    <string name="create_hint">상대가 입력하면 방이 열립니다</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">방을 만드는 중…</string>
+    <string name="create_remaining">%1$d초 남음</string>
+    <string name="create_code_a11y">방 코드 %1$s</string>
+
+    <string name="join_title">방 참여</string>
+    <string name="join_hint">숫자는 상대가 말로 알려 줍니다</string>
+    <string name="join_code_label">방 코드</string>
+    <string name="join_submit">참여</string>
+
+    <string name="error_room_not_found">해당 코드의 방이 없습니다.</string>
+    <string name="error_room_full">그 방에는 이미 두 명이 있습니다.</string>
+    <string name="error_room_expired">방이 만료되었습니다.</string>
+    <string name="error_rate_limited">시도가 너무 많습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_network">네트워크를 사용할 수 없습니다.</string>
+    <string name="error_handshake">보안 연결 수립에 실패했습니다.</string>
+    <string name="error_unknown">문제가 발생했습니다.</string>
+
+    <string name="action_back">뒤로</string>
+    <string name="action_cancel">취소</string>
+    <string name="home_headline">비공개 대화 시작하기</string>
+    <string name="home_footnote">종단간 암호화 · 기록 없음</string>
+    <string name="create_label">이 숫자를 상대에게 읽어 주세요</string>
+    <string name="create_copy">숫자 복사</string>
+    <string name="create_copied">복사됨</string>
+    <string name="join_label">상대의 8자리 숫자 입력</string>
+    <string name="join_joining">참여 중…</string>
+    <string name="theme_appearance">화면 모드</string>
+    <string name="theme_system">시스템 설정</string>
+    <string name="theme_light">라이트</string>
+    <string name="theme_dark">다크</string>
+
+    <string name="home_about">정보</string>
+    <string name="about_title">정보</string>
+    <string name="about_intro">계정이 필요 없는 비공개 채팅. 둘이서 한 방, 나가면 사라집니다.</string>
+    <string name="about_point_e2e">메시지는 기기에서 암호화되고 릴레이는 전달만 합니다.</string>
+    <string name="about_point_account">계정도 전화번호도 필요 없고 연락처를 읽지 않습니다.</string>
+    <string name="about_point_nostore">휴대폰과 릴레이 모두 디스크에 쓰지 않습니다.</string>
+    <string name="about_source">소스 코드</string>
+    <string name="about_version">버전 %1$s</string>
+    <string name="about_licenses">오픈 소스. 사적인 대화를 위해.</string>
+    <string name="language_title">언어</string>
+    <string name="language_system">시스템 설정 따르기</string>
+</resources>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">加密房间</string>
+    <string name="home_subtitle">无需注册 · 退出即销毁</string>
+    <string name="action_create_room">创建房间</string>
+    <string name="action_join_room">输入房间码</string>
+
+    <string name="create_title">等待对方加入</string>
+    <string name="create_hint">对方输入后，房间立即建立</string>
+    <string name="create_code_placeholder">--------</string>
+    <string name="create_creating">正在创建房间…</string>
+    <string name="create_remaining">剩余 %1$d 秒</string>
+    <string name="create_code_a11y">房间码 %1$s</string>
+
+    <string name="join_title">加入房间</string>
+    <string name="join_hint">数字由对方口头告诉你</string>
+    <string name="join_code_label">房间码</string>
+    <string name="join_submit">加入房间</string>
+
+    <string name="error_room_not_found">房间码不存在。</string>
+    <string name="error_room_full">房间里已经有两个人了。</string>
+    <string name="error_room_expired">房间已过期。</string>
+    <string name="error_rate_limited">尝试太频繁，请稍等。</string>
+    <string name="error_network">网络不可用。</string>
+    <string name="error_handshake">安全握手失败。</string>
+    <string name="error_unknown">出了点问题。</string>
+
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="home_headline">开始一次私密对话</string>
+    <string name="home_footnote">端到端加密 · 不保存记录</string>
+    <string name="create_label">把这个数字念给对方</string>
+    <string name="create_copy">复制数字</string>
+    <string name="create_copied">已复制</string>
+    <string name="join_label">输入对方的 8 位数字</string>
+    <string name="join_joining">正在加入…</string>
+    <string name="theme_appearance">外观</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+
+    <string name="home_about">关于</string>
+    <string name="about_title">关于</string>
+    <string name="about_intro">一个不需要账号的私密聊天。两个人，一个房间，离开即销毁。</string>
+    <string name="about_point_e2e">消息在你的设备上加密，中继只负责转发。</string>
+    <string name="about_point_account">不需要账号和手机号，也不读取通讯录。</string>
+    <string name="about_point_nostore">手机和中继都不把内容写入磁盘。</string>
+    <string name="about_source">源代码</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_licenses">开源项目，为私密对话而做。</string>
+    <string name="language_title">语言</string>
+    <string name="language_system">跟随系统</string>
+</resources>
