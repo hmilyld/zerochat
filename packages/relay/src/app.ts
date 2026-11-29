@@ -26,7 +26,8 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 }
 
 export function createRelay(options: RelayOptions = {}) {
-  const rooms = new RoomService({ ...DEFAULT_TIMINGS, ...options.timings });
+  const timings = { ...DEFAULT_TIMINGS, ...options.timings };
+  const rooms = new RoomService(timings);
 
   const createLimiter = new SlidingWindowLimiter(options.limits?.create ?? 3, 60_000);
   const joinLimiter = new SlidingWindowLimiter(options.limits?.join ?? 10, 60_000);
@@ -90,7 +91,8 @@ export function createRelay(options: RelayOptions = {}) {
         json(res, 503, { error: 'SERVER_BUSY' });
         return;
       }
-      json(res, 201, created);
+      // 客户端用这两个值在最后 30 秒显示倒计时；它们始终以服务端配置为准。
+      json(res, 201, { ...created, graceMs: timings.graceMs, idleMs: timings.idleMs });
       return;
     }
 
@@ -104,7 +106,13 @@ export function createRelay(options: RelayOptions = {}) {
       }
       const result = rooms.join(joinMatch[1] as string);
       if (result.ok) {
-        json(res, 200, { roomId: result.roomId, ticket: result.ticket, expiresAt: result.expiresAt });
+        json(res, 200, {
+          roomId: result.roomId,
+          ticket: result.ticket,
+          expiresAt: result.expiresAt,
+          graceMs: timings.graceMs,
+          idleMs: timings.idleMs,
+        });
         return;
       }
       const status =

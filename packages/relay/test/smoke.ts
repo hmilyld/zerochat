@@ -81,8 +81,17 @@ try {
   // 1) 创建房间：8 位码 + ticket
   const created = await fetch(`${httpBase}/v1/rooms`, { method: 'POST' });
   assert.equal(created.status, 201);
-  const a = (await created.json()) as { code: string; roomId: string; ticket: string };
+  const a = (await created.json()) as {
+    code: string;
+    roomId: string;
+    ticket: string;
+    graceMs: number;
+    idleMs: number;
+  };
   assert.match(a.code, /^\d{8}$/, 'code must be 8 digits');
+  // 客户端靠这两个值在最后 30 秒显示倒计时，必须出现在响应里。
+  assert.equal(a.graceMs, 60_000, 'grace window is published to the client');
+  assert.equal(a.idleMs, 600_000, 'idle window is published to the client');
 
   // 2) 创建者进房，拿到 seat 0，此时对端未到
   const peerA = await Peer.connect(`${wsBase}?ticket=${encodeURIComponent(a.ticket)}`);
@@ -96,8 +105,9 @@ try {
   // 3) 用 8 位码加入，拿到 ticket
   const joined = await fetch(`${httpBase}/v1/rooms/${a.code}/join`, { method: 'POST' });
   assert.equal(joined.status, 200);
-  const b = (await joined.json()) as { ticket: string; roomId: string };
+  const b = (await joined.json()) as { ticket: string; roomId: string; graceMs: number };
   assert.equal(b.roomId, a.roomId, 'same room');
+  assert.equal(b.graceMs, 60_000, 'joiner also learns the grace window');
 
   const peerB = await Peer.connect(`${wsBase}?ticket=${encodeURIComponent(b.ticket)}`);
   peerB.send(HELLO, Buffer.from([1, 1]));

@@ -314,6 +314,13 @@ export class RoomService {
       // 显式 BYE 仍然是立即销毁，语义不受影响。
     }
 
+    // 有人掉线时暂停空闲计时：否则旧的空闲截止时间可能先到，
+    // 把宽限期截断，客户端按 graceMs 显示的倒计时就对不上了。
+    if (room.idleTimer) {
+      clearTimeout(room.idleTimer);
+      room.idleTimer = undefined;
+    }
+
     room.state = 'DISCONNECTED';
     this.clearGrace(room, context.seat);
     const timer = setTimeout(() => {

@@ -49,6 +49,9 @@ curl -s http://127.0.0.1:8080/v1/health
 | `TICKET_MS` | `30000` | ticket / resume 有效期 |
 | `APK_FILE` | 未设置 | 设置后 relay 会额外提供 `GET /zchat.apk` |
 
+`graceMs` 与 `idleMs` 会随建房/加入响应下发给客户端，客户端据此在最后 30 秒显示倒计时——
+所以调整这两个值**不需要重新发 APK**。
+
 `TRUST_PROXY=1` 时 relay 取 `X-Forwarded-For` 的**第一段**。因此 nginx 必须用
 `$remote_addr` 覆盖这个头，而不是 `$proxy_add_x_forwarded_for`（后者会把客户端
 自带的伪造值留在最前面）。
@@ -123,6 +126,7 @@ compose 里 `APK_FILE` 的注释并挂载文件，注意容器内路径要写对
 - **发布避开活跃房间。** `docker compose up -d` 会重建容器，所有进行中的房间立即
   失效。选低峰期，或先看日志里的活跃房间数。
 - **健康检查**：`/v1/health`，返回 200 且 `status=ok`。
+- **有人掉线时空闲计时暂停**，宽限是唯一的截止时间，避免旧的空闲截止点提前截断宽限。
 - **日志**：只输出方法、路径、状态码、耗时和 IP，不含 code、ticket、resumeToken 或
   任何帧内容。接日志系统时不要打开请求体记录。
 - **限流**按 IP：建房 3 次/分钟、加入 10 次/分钟、WS 连接 20 次/分钟。反代拿不到

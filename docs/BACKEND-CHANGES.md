@@ -33,8 +33,8 @@
 
 | 方法 路径 | 限流 | 请求 | 成功响应 | 错误 |
 |---|---|---|---|---|
-| `POST /v1/rooms` | 3/min/IP，单 IP 最多 3 个并发房间 | 空 | `201 {code:"48213907", roomId, ticket, expiresAt}` | 429 / 503（连试 5 次码都冲突） |
-| `POST /v1/rooms/{code}/join` | 10/min/IP，全局 300/min | 空 | `200 {roomId, ticket, expiresAt}` | 404 `ROOM_NOT_FOUND` / 409 `ROOM_FULL` / 410 `ROOM_EXPIRED` / 429 |
+| `POST /v1/rooms` | 3/min/IP，单 IP 最多 3 个并发房间 | 空 | `201 {code:"48213907", roomId, ticket, expiresAt, graceMs, idleMs}` | 429 / 503（连试 5 次码都冲突） |
+| `POST /v1/rooms/{code}/join` | 10/min/IP，全局 300/min | 空 | `200 {roomId, ticket, expiresAt, graceMs, idleMs}` | 404 `ROOM_NOT_FOUND` / 409 `ROOM_FULL` / 410 `ROOM_EXPIRED` / 429 |
 | `GET /v1/health` | 无 | — | `200 {status:"ok", rooms:n}` | — |
 | `WS /v1/ws?ticket=…` | 20 次/min/IP | — | 升级成功 | 401 `BAD_TICKET` |
 
@@ -45,7 +45,9 @@
 - `ticket`：32 字节 CSPRNG，**一次性**，`TICKET_MS`（默认 30 秒）过期，绑定 `{roomId, seat}`。校验后立即作废（先从表里删再加锁）。
 - **座位释放**：连接断开后座位立即视为空闲，同一个 8 位码可以再次加入（客户端没有 resume token 时靠这条路回来）；未兑换的 ticket 到期后自动释放，不会把房间永久占满。
 - `resumeToken`：与宽限期同长（`GRACE_MS`），一次性，座位已被新连接占用时拒绝。
-- `expiresAt`：WAITING 阶段的截止时间（现在 + 60 秒），仅用于 UI 倒计时。
+- `expiresAt`：WAITING 阶段的截止时间（现在 + 3 分钟），仅用于 UI 倒计时。
+- `graceMs` / `idleMs`：服务端当前的掉线宽限与空闲上限，供客户端在最后 30 秒显示倒计时。
+  房间是否销毁仍以服务端帧为准，客户端不能用这两个值自行判定存活。
 - **响应体里不得出现 code 以外的任何用户可读文案**，错误用状态码 + JSON `{"error":"ROOM_FULL"}` 形式。
 
 ---
