@@ -20,8 +20,8 @@ relay 端口默认只绑 `127.0.0.1`，不要直接暴露到公网。客户端�
 
 ## 2. 启动
 
-镜像发布在 `ghcr.io/hmilyld/zchat-relay`，标签与仓库标签对应：`v0.5.4`、`sha-<commit>`、
-`latest`。普通 master push 只跑测试，不会更新镜像；发布需要推 `v*` tag 或手动运行
+镜像发布在 `ghcr.io/hmilyld/zchat-relay`，标签形如 `relay-v0.5.5`、`sha-<commit>`、
+`latest`。普通 master push 只跑测试，不会更新镜像；发布需要推 `relay-v*` tag 或手动运行
 `Relay Image`。
 
 在仓库根目录直接拉取运行：
@@ -44,8 +44,9 @@ docker compose -f docker-compose.relay.yml up -d --build
 镜像本身是多阶段构建：build 阶段安装依赖并编译到 `dist/`，runtime 阶段只带
 `dist/` 和 `ws`。升级就是换标签重启，没有需要迁移的数据。
 
-发布新镜像：推 `v*` 标签会随 APK 一起构建；也可以在 Actions 里手动运行
-`Relay Image`，填一个额外标签（例如 `v0.5.4`）。普通 master push 不构建镜像。
+发布新镜像：推 `relay-v*` tag 单独发布（Android 用 `android-v*`，不再和 relay 共用一个 tag）；
+也可以在 Actions 里手动运行 `Relay Image`，填写 `relay-v<semver>`（例如 `relay-v0.5.5`）。
+普通 master push 不构建镜像。拆分前发布的 `v0.5.x` relay 镜像仍然可用。
 仓库是公开的，镜像可以直接匿名拉取。
 
 > 如果构建机走了代理，`docker build` 里的 `npm` / `pnpm` 可能连不上外网。
@@ -150,8 +151,12 @@ compose 里 `APK_FILE` 的注释并挂载文件，注意容器内路径要写对
 
 ```bash
 git pull
-RELAY_TAG=v0.5.4 docker compose -f docker-compose.relay.yml pull
-RELAY_TAG=v0.5.4 docker compose -f docker-compose.relay.yml up -d
+# 拆分前发布的旧镜像仍可用
+RELAY_TAG=v0.5.5 docker compose -f docker-compose.relay.yml pull
+RELAY_TAG=v0.5.5 docker compose -f docker-compose.relay.yml up -d
+# 拆分后的 Relay 发布
+RELAY_TAG=relay-v<semver> docker compose -f docker-compose.relay.yml pull
+RELAY_TAG=relay-v<semver> docker compose -f docker-compose.relay.yml up -d
 curl -s http://127.0.0.1:8080/v1/health
 ```
 

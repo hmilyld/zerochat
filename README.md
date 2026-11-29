@@ -103,7 +103,7 @@ APP_TAG=latest docker compose pull
 docker compose up -d
 ```
 
-Pin `APP_TAG` to a version tag (such as `v0.5.4`) for a reproducible deploy; it defaults to `latest`.
+Pin `APP_TAG` to a web release tag (`web-v<semver>`) for a reproducible deploy; it defaults to `latest`. Images published before the split remain available as `v0.5.x`.
 
 ## Environment variables
 
@@ -132,9 +132,9 @@ Pin `APP_TAG` to a version tag (such as `v0.5.4`) for a reproducible deploy; it 
 
 Push to `master` or opening a PR runs format, lint, typecheck, build and tests. It does **not** publish an image.
 
-The web image is published only when a `v*` tag is pushed, or when the `CI/CD Pipeline` workflow is manually dispatched with an image tag. Published tags are the version tag, `sha-<commit>` and `latest`. No registry secrets are needed: the workflow authenticates with `GITHUB_TOKEN`.
+The web image is published only when a `web-v*` tag is pushed, or when the `CI/CD Pipeline` workflow is manually dispatched with a web tag. Published tags are `web-v<semver>`, `sha-<commit>` and `latest`. No registry secrets are needed: the workflow authenticates with `GITHUB_TOKEN`.
 
-The relay image (`ghcr.io/hmilyld/zchat-relay`) follows the same policy via `relay-image.yml`. Android builds and signed APK releases are handled by `android.yml` and `release-apk.yml`.
+The relay image (`ghcr.io/hmilyld/zchat-relay`) is published on `relay-v*` tags (or a manual `Relay Image` dispatch) with `relay-v<semver>`, `sha-<commit>` and `latest`. Android builds and signed APK releases are handled by `android.yml` and `release-apk.yml`; only Android creates a GitHub Release, which keeps `releases/latest/download/update.json` valid for the in-app updater.
 
 ## Security
 

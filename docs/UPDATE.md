@@ -23,7 +23,7 @@ https://github.com/hmilyld/zerochat/releases/latest/download/update.json
 
 地址必须是 `https://`；release 构建会直接拒绝明文地址。清单里的 `apkUrl` 也必须是 `https://`，否则该版本被视为没有安装包。
 
-`releases/latest/download/update.json` 是 GitHub CDN 上的静态文件，不是 API 请求。它只要求最新 Release 附带了名为 `update.json` 的资产。
+`releases/latest/download/update.json` 是 GitHub CDN 上的静态文件，不是 API 请求。它依赖一条硬约束：**只有 Android 发布创建 GitHub Release**。Web/relay 的发布只打 tag 和推镜像；如果它们也创建 Release，GitHub 的全局 `latest` 会被顶到没有 `update.json` 的 Release，客户端的更新检查就会 404。
 
 自动检查会向清单地址发起一个匿名 GET（`User-Agent` 只带应用版本），不发送房间码、消息或任何账号信息。不想让应用联网，可以用 `-PzchatUpdateFeedUrl=` 关闭整个在线更新（关于页的入口仍然显示，但只会提示未配置）。
 
@@ -33,13 +33,13 @@ https://github.com/hmilyld/zerochat/releases/latest/download/update.json
 
 ```json
 {
-  "versionName": "0.5.5",
-  "versionCode": 25,
-  "tag": "v0.5.5",
-  "title": "ZeroChat 0.5.5",
+  "versionName": "0.5.6",
+  "versionCode": 26,
+  "tag": "android-v0.5.6",
+  "title": "ZeroChat 0.5.6",
   "notes": "### Added\n- Android 在线更新：关于页手动检查 + 启动静默检查。\n\n### Fixed\n- 非法更新地址不再导致启动崩溃。",
-  "pageUrl": "https://github.com/hmilyld/zerochat/releases/tag/v0.5.5",
-  "apkUrl": "https://github.com/hmilyld/zerochat/releases/download/v0.5.5/zchat-0.5.5.apk",
+  "pageUrl": "https://github.com/hmilyld/zerochat/releases/tag/android-v0.5.6",
+  "apkUrl": "https://github.com/hmilyld/zerochat/releases/download/android-v0.5.6/zchat-0.5.6.apk",
   "apkSize": 17693214,
   "apkSha256": "3f8a…"
 }
@@ -49,15 +49,15 @@ https://github.com/hmilyld/zerochat/releases/latest/download/update.json
 |---|---|---|
 | `versionName` | 是 | 必须能解析为 `主.次.补丁`；解析失败时整份清单作废 |
 | `versionCode` | 否 | 识别只涨构建号的热修；缺省为 0 |
-| `tag` | 否 | 缺省为 `v` + `versionName` |
+| `tag` | 否 | Android 发布 tag，形如 `android-v<version>` |
 | `title` | 否 | 缺省为 `tag` |
-| `notes` | 否 | 由发布工作流从 `CHANGELOG.md` 提取：优先 `## [<version>]`，没有时用 `## [Unreleased]`；两者都没有或为空则发布失败 |
+| `notes` | 否 | 由发布工作流从 `CHANGELOG.md` 提取：优先 `## [android-v<version>]`，兼容旧的 `## [<version>]`；两者都没有或为空则发布失败 |
 | `pageUrl` | 否 | 没有 APK 时给用户打开 Release 页面的入口 |
 | `apkUrl` | 否 | 必须钉到当前 tag，且必须是 https |
 | `apkSize` | 否 | 用于展示大小；服务端 Content-Length 优先 |
 | `apkSha256` | 否 | 声明了就必须是 64 位十六进制；提供时强制执行校验 |
 
-**`apkUrl` 不能写成 `releases/latest/download/…`**：否则用户点「下载 0.5.5」时可能拿到 0.5.6 的安装包，清单里的哈希也会对不上。
+**`apkUrl` 不能写成 `releases/latest/download/…`**：否则用户点「下载 0.5.6」时可能拿到 0.5.7 的安装包，清单里的哈希也会对不上。
 
 更新说明直接取自仓库的 `CHANGELOG.md`，客户端弹窗会把 `###` 标题和 `-` 列表渲染成可读的段落，保证「更新里说改了什么」和 CHANGELOG 一致。
 
@@ -90,14 +90,14 @@ https://github.com/hmilyld/zerochat/releases/latest/download/update.json
 
 ## 6. 发布
 
-`release-apk.yml` 在推送 `v*` 标签时：
+`release-apk.yml` 在推送 `android-v<version>` tag 时：
 
 1. 构建签名 APK，命名为 `zchat-<versionName>.apk`；
-2. 运行 `tools/write-update-manifest.mjs` 生成 `update.json`，`apkUrl` 钉到当前 tag，写入大小与 SHA-256；
-3. 从 `CHANGELOG.md` 的 `## [<version>]` 段落提取更新说明（没有该段落时用 `## [Unreleased]`，两者都没有则工作流失败），写入 `notes`，同时作为 GitHub Release 正文；
+2. 运行 `tools/write-update-manifest.mjs` 生成 `update.json`，`apkUrl` 钉到当前 `android-v*` tag，写入大小与 SHA-256；
+3. 从 `CHANGELOG.md` 的 `## [android-v<version>]` 段落提取更新说明（兼容旧的 `## [<version>]`；两处都没有则工作流失败），写入 `notes`，同时作为 GitHub Release 正文；
 4. 把 APK、`.sha256` 和 `update.json` 一起上传到该 Release。
 
-客户端读取 `releases/latest/download/update.json`，拿到清单后再从 `apkUrl` 下载。GitHub Release 页面和更新弹窗展示的是同一段 CHANGELOG 内容。
+客户端读取 `releases/latest/download/update.json`，拿到清单后再从 `apkUrl` 下载。GitHub Release 页面和更新弹窗展示的是同一段 CHANGELOG 内容。Web/relay 的发布不会创建 GitHub Release，因此不会影响这个 `latest`。
 
 ## 7. 边界场景
 
@@ -105,7 +105,8 @@ https://github.com/hmilyld/zerochat/releases/latest/download/update.json
 |---|---|
 | 构建时把更新地址留空 | 关于页入口仍显示；点击提示未配置，不发起请求 |
 | Release 未附带 `update.json` | 检查失败（不再回退 API） |
-| `CHANGELOG.md` 没有对应版本段落，且 `[Unreleased]` 也为空 | 发布工作流失败，避免发出空的更新说明 |
+| `CHANGELOG.md` 没有 `## [android-v<version>]` / `## [<version>]` 段落或段落为空 | 发布工作流失败，避免发出空的更新说明 |
+| Web/relay 误建了 GitHub Release | 会把全局 `latest` 顶到没有 `update.json` 的 Release；不要这样做 |
 | Release 未附带 APK | 弹窗提供「打开 Release 页面」 |
 | 下载中断 | 删除 `.part`，下次重新下载；不实现断点续传 |
 | 存储空间不足 | 捕获写失败，提示检查空间 |

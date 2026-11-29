@@ -2,7 +2,7 @@
 
 原生 Android 客户端（Kotlin + Compose）。线协议见 [`docs/PROTOCOL.md`](PROTOCOL.md)，构建、测试与模块表见 [`packages/android/README.md`](../packages/android/README.md)。
 
-状态：已实现并随 `v0.5.4` 发布。
+状态：已实现并随 `v0.5.5` 发布。
 
 ## 1. 范围
 
