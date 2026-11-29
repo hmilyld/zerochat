@@ -38,4 +38,16 @@
     <string name="theme_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+
+    <string name="home_about">About</string>
+    <string name="about_title">About</string>
+    <string name="about_intro">A private chat that needs no account. Two people, one room, gone when you leave.</string>
+    <string name="about_point_e2e">Messages are encrypted on your device. The relay only forwards them.</string>
+    <string name="about_point_account">No account, no phone number, no contacts.</string>
+    <string name="about_point_nostore">Nothing is written to disk, on your phone or on the relay.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_licenses">Open source, built for private conversations.</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">Follow system</string>
 </resources>

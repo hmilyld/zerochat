@@ -2,6 +2,7 @@ package com.hmilyld.zchat
 
 import android.app.Application
 import android.content.Context
+import com.hmilyld.zchat.core.data.LocaleRepository
 import com.hmilyld.zchat.core.data.RoomRepository
 import com.hmilyld.zchat.core.data.ThemeRepository
 import com.hmilyld.zchat.core.network.OkHttpRoomTransport
@@ -38,6 +39,8 @@ class AppContainer(context: Context) {
     val roomRepository: RoomRepository = RoomRepository(gateway, transport, appScope)
 
     val themeRepository: ThemeRepository = ThemeRepository(context.applicationContext)
+
+    val localeRepository: LocaleRepository = LocaleRepository(context.applicationContext)
 }
 
 class ZcApp : Application() {

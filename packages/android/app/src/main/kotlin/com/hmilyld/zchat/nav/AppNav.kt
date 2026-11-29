@@ -20,6 +20,7 @@ import com.hmilyld.zchat.core.data.SessionState
 import com.hmilyld.zchat.core.data.ThemeMode
 import com.hmilyld.zchat.feature.chat.ChatScreen
 import com.hmilyld.zchat.feature.chat.LeaveRoomDialog
+import com.hmilyld.zchat.feature.room.AboutScreen
 import com.hmilyld.zchat.feature.room.CreateRoomScreen
 import com.hmilyld.zchat.feature.room.HomeScreen
 import com.hmilyld.zchat.feature.room.JoinRoomScreen
@@ -39,11 +40,16 @@ data object JoinRoomRoute : NavKey
 @Serializable
 data class ChatRoute(val code: String) : NavKey
 
+@Serializable
+data object AboutRoute : NavKey
+
 @Composable
 fun ZeroChatNav(
     repository: RoomRepository,
     themeMode: ThemeMode,
     onThemeSelect: (ThemeMode) -> Unit,
+    localeTag: String?,
+    onLocaleSelect: (String?) -> Unit,
 ) {
     val viewModel: RoomViewModel = viewModel(factory = RoomViewModel.factory(repository))
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -98,6 +104,9 @@ fun ZeroChatNav(
                     onJoin = { backStack.add(JoinRoomRoute) },
                     themeMode = themeMode,
                     onThemeSelect = onThemeSelect,
+                    localeTag = localeTag,
+                    onLocaleSelect = onLocaleSelect,
+                    onAbout = { backStack.add(AboutRoute) },
                     debugInfo = if (BuildConfig.DEBUG) {
                         buildString {
                             append("debug ${BuildConfig.VERSION_NAME} · ${BuildConfig.RELAY_BASE_URL}")
@@ -138,6 +147,14 @@ fun ZeroChatNav(
                         viewModel.leave()
                         backStack.removeLastOrNull()
                     },
+                )
+            }
+
+            entry<AboutRoute> {
+                BackInterceptor { backStack.removeLastOrNull() }
+                AboutScreen(
+                    versionName = BuildConfig.VERSION_NAME,
+                    onBack = { backStack.removeLastOrNull() },
                 )
             }
 

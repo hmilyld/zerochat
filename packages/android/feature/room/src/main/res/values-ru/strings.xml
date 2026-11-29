@@ -38,4 +38,16 @@
     <string name="theme_system">Как в системе</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
+
+    <string name="home_about">О приложении</string>
+    <string name="about_title">О приложении</string>
+    <string name="about_intro">Приватный чат без аккаунта. Двое, одна комната — ушли, и она исчезла.</string>
+    <string name="about_point_e2e">Сообщения шифруются на устройстве, relay их только пересылает.</string>
+    <string name="about_point_account">Без аккаунта и номера телефона. Контакты не читаются.</string>
+    <string name="about_point_nostore">Ни телефон, ни relay ничего не пишут на диск.</string>
+    <string name="about_source">Исходный код</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_licenses">Открытый исходный код. Для приватных разговоров.</string>
+    <string name="language_title">Язык</string>
+    <string name="language_system">Как в системе</string>
 </resources>

@@ -38,4 +38,16 @@
     <string name="theme_system">시스템 설정</string>
     <string name="theme_light">라이트</string>
     <string name="theme_dark">다크</string>
+
+    <string name="home_about">정보</string>
+    <string name="about_title">정보</string>
+    <string name="about_intro">계정이 필요 없는 비공개 채팅. 둘이서 한 방, 나가면 사라집니다.</string>
+    <string name="about_point_e2e">메시지는 기기에서 암호화되고 릴레이는 전달만 합니다.</string>
+    <string name="about_point_account">계정도 전화번호도 필요 없고 연락처를 읽지 않습니다.</string>
+    <string name="about_point_nostore">휴대폰과 릴레이 모두 디스크에 쓰지 않습니다.</string>
+    <string name="about_source">소스 코드</string>
+    <string name="about_version">버전 %1$s</string>
+    <string name="about_licenses">오픈 소스. 사적인 대화를 위해.</string>
+    <string name="language_title">언어</string>
+    <string name="language_system">시스템 설정 따르기</string>
 </resources>

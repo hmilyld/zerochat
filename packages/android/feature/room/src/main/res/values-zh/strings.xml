@@ -38,4 +38,16 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+
+    <string name="home_about">关于</string>
+    <string name="about_title">关于</string>
+    <string name="about_intro">一个不需要账号的私密聊天。两个人，一个房间，离开即销毁。</string>
+    <string name="about_point_e2e">消息在你的设备上加密，中继只负责转发。</string>
+    <string name="about_point_account">不需要账号和手机号，也不读取通讯录。</string>
+    <string name="about_point_nostore">手机和中继都不把内容写入磁盘。</string>
+    <string name="about_source">源代码</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_licenses">开源项目，为私密对话而做。</string>
+    <string name="language_title">语言</string>
+    <string name="language_system">跟随系统</string>
 </resources>

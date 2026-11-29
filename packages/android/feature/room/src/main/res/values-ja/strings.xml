@@ -38,4 +38,16 @@
     <string name="theme_system">システムに従う</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
+
+    <string name="home_about">このアプリについて</string>
+    <string name="about_title">このアプリについて</string>
+    <string name="about_intro">アカウント不要のプライベートチャット。二人で一部屋、退出すれば消えます。</string>
+    <string name="about_point_e2e">メッセージは端末で暗号化され、リレーは転送するだけです。</string>
+    <string name="about_point_account">アカウントも電話番号も不要。連絡先も読みません。</string>
+    <string name="about_point_nostore">端末にもリレーにもディスクへ書き込みません。</string>
+    <string name="about_source">ソースコード</string>
+    <string name="about_version">バージョン %1$s</string>
+    <string name="about_licenses">オープンソース。私的な会話のために。</string>
+    <string name="language_title">言語</string>
+    <string name="language_system">システムに従う</string>
 </resources>
