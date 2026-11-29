@@ -107,7 +107,7 @@ Idle → Creating → WaitingPeer(60s 倒计时) → Joining → Handshaking →
 | **M2** 网络与房间 | 帧编解码 + Retrofit（3 端点）+ ticket + `RoomRepository` + 创建/倒计时/输码/加入/全部错误态 | 2 人可进、第 3 人被拒且文案准确、60s 过期、429 有倒计时 | relay R1/R2（或 mock） | 3d |
 | **M3** 握手与聊天 | X25519 握手 + 双向确认 + SAS 展示 + 文本/图片/typing + 重连宽限 + 退出销毁 | 断网 60s 内可恢复并重新握手；seq 错乱会断开；图片不超帧上限；SAS 双端一致 | M1 + M2 + relay R2 | 4d |
 | **M4** 体验与无障碍 | 暗色/字体缩放/RTL/edge-to-edge/48dp/WindowSizeClass/FLAG_SECURE/空态与错误插画 | TalkBack 可独立完成"创建→进房→发消息→退出" | M3 | 2d |
-| **M5** 测试与发布 | repository/ViewModel 单测 + 关键路径 UI 测试 + 本地签名配置（keystore 不入库）+ **自签名 APK 分发** | 一条命令跑全测；已签名 APK 可覆盖安装 | M0–M4 | 2d |
+| **M5** 测试与发布 | repository/ViewModel 单测 + 关键路径 UI 测试 + 本地签名配置（keystore 不入库）+ **自签名 APK 分发**（推 `v*` 标签后由 CI 构建并发布 GitHub Release） | 一条命令跑全测；已签名 APK 可覆盖安装 | M0–M4 | 2d |
 
 合计 **14.5 人日**客户端；relay 4~5 人日（并行）。日历时间约 **3 周**。
 

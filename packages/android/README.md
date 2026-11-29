@@ -99,8 +99,8 @@ GRADLE_USER_HOME=/tmp/guh-noproxy ./gradlew :app:assembleDebug
 > **这两个文件必须离线备份。** 丢失后无法覆盖安装已分发的 App，用户只能卸载重装（签名不同系统会拒绝升级）。
 
 ```bash
-# 发布包（R8 已开启，约 2 MB）
-./gradlew :app:assembleRelease
+# 发布包（R8 已开启）；地址必须显式传入
+./gradlew :app:assembleRelease -PzchatRelayBaseUrl=https://reply.zchat.cc
 ls app/build/outputs/apk/release/app-release.apk
 
 # 校验签名
@@ -109,7 +109,7 @@ ls app/build/outputs/apk/release/app-release.apk
 ```
 
 - 安装：`adb install -r app-release.apk`，或直接把 APK 发给用户侧载
-- 升级：`versionCode` 必须严格递增（当前为 1），签名保持一致
+- 升级：`versionCode` 必须严格递增（见 `app/build.gradle.kts`），签名保持一致
 - **release 禁止明文**，且构建期强制校验 relay 地址：
 
   ```bash
@@ -119,3 +119,26 @@ ls app/build/outputs/apk/release/app-release.apk
   不传、或传非 `https://` 的地址，构建会直接失败并给出原因——避免发出去一个
   "装得上但连不上"的包。地址是编译期常量：**换域名就要重新打包**。
   debug 包首页底部会显示当前地址；release 不显示。
+
+### 自动发布（打标签）
+
+`.github/workflows/release-apk.yml` 在推送 `v*` 标签时构建并发布 GitHub Release：
+
+1. 改 `app/build.gradle.kts`：`versionCode` +1，`versionName` 写成新版本（如 `0.5.3`）
+2. 提交后打标签，标签必须是 `v` + `versionName`，否则工作流直接失败：
+   `git tag v0.5.3 && git push origin v0.5.3`
+3. 工作流用 secrets 还原签名文件，构建
+   `assembleRelease -PzchatRelayBaseUrl=https://reply.zchat.cc`，校验签名后把
+   `zchat-<version>.apk` 与 `.sha256` 挂到 Release。
+
+需要的仓库 secrets：
+
+| Secret | 内容 |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 release.keystore` 的输出 |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` |
+| `ANDROID_KEY_ALIAS` | `keyAlias` |
+| `ANDROID_KEY_PASSWORD` | `keyPassword` |
+
+打标签前确认 `keystore.properties` 里的 `storeFile` 能在 CI 里还原：工作流固定生成
+`packages/android/release.keystore`，与本地路径一致。
