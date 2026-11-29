@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -577,6 +579,8 @@ fun JoinRoomScreen(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .fillMaxSize()
                 .padding(horizontal = Spacing.lg),
         ) {
@@ -587,7 +591,8 @@ fun JoinRoomScreen(
                 backDescription = stringResource(R.string.action_back),
             )
 
-            Spacer(Modifier.weight(1f))
+            // 进页面会自动唤起键盘；内容略偏上，避免在缩短的可视区域里显得太靠下。
+            Spacer(Modifier.weight(0.6f))
 
             Text(
                 text = stringResource(R.string.join_label),
@@ -596,7 +601,13 @@ fun JoinRoomScreen(
             Spacer(Modifier.height(Spacing.lg))
             SegmentedCodeInput(
                 value = input,
-                onValueChange = { input = it },
+                onValueChange = { value ->
+                    input = value
+                    // 输满 8 位直接加入；保留按钮用于失败后重试。
+                    if (value.length == CODE_LENGTH && !joining) {
+                        onSubmit(value)
+                    }
+                },
                 enabled = !joining,
                 modifier = Modifier.fillMaxWidth(),
             )
