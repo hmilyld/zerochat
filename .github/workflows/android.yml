@@ -30,7 +30,7 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-37.2 build-tools;37.0.0'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # RelayEndToEndTest 会启动真实的 packages/relay 子进程；
       # 没有 node 依赖时该用例会自动跳过（Assume），这里刻意不跳过。
