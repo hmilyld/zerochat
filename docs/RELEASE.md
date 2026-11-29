@@ -8,22 +8,25 @@
 
 ## Web 镜像
 
-推送到 `master` 后，`.github/workflows/ci.yml` 会：
+`.github/workflows/ci.yml` 在以下情况才会构建并推送 Web 镜像：
 
-1. 运行 lint、format check、typecheck、前端/relay 构建与测试。
-2. 构建并推送 `ghcr.io/<owner>/zerochat:v<YYYYMMDD>-<shortsha>` 与 `latest`。
+1. 推送 `v*` tag；或
+2. 手动运行 `CI/CD Pipeline`，填写镜像版本标签。
 
-部署时固定 tag，避免 `latest` 漂移：
+普通 `master` push 和 PR 只运行 lint、format check、typecheck、构建与测试，不发布镜像。
+标签包括版本 tag、`sha-<commit>` 与 `latest`：
 
 ```bash
-APP_TAG=v20261129-1c511b1 docker compose pull
-APP_TAG=v20261129-1c511b1 docker compose up -d
+APP_TAG=v0.5.4 docker compose pull
+APP_TAG=v0.5.4 docker compose up -d
 ```
+
+部署时固定 tag，避免 `latest` 漂移。
 
 ## Relay 镜像
 
 - 推送 `v*` tag 或手动运行 `Relay Image` workflow 发布 `ghcr.io/<owner>/zchat-relay`。
-- 标签包括 `v*`、`sha-<commit>`，master 构建更新 `latest`。
+- 标签包括版本 tag、`sha-<commit>` 与 `latest`；普通 master push 不发布镜像。
 - relay 房间状态在内存中，**只能单副本**；发布即清空进行中的房间。
 
 ## Android APK

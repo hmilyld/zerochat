@@ -1,9 +1,9 @@
 name: Relay Image
 
 # relay 单独发布，和 Web 镜像（ci.yml 里的 zerochat）互不影响。
+# 只在 v* tag 或手动 dispatch 时发布；master push 只跑测试，不打包镜像。
 on:
   push:
-    branches: [master]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -47,7 +47,7 @@ jobs:
           tags: |
             type=ref,event=tag
             type=sha,prefix=sha-
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
             type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
 
       - uses: docker/build-push-action@v5

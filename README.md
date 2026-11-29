@@ -103,7 +103,7 @@ APP_TAG=latest docker compose pull
 docker compose up -d
 ```
 
-Pin `APP_TAG` to a version tag (such as `v20261129-1c511b1`) for a reproducible deploy; it defaults to `latest`.
+Pin `APP_TAG` to a version tag (such as `v0.5.4`) for a reproducible deploy; it defaults to `latest`.
 
 ## Environment variables
 
@@ -129,9 +129,11 @@ Pin `APP_TAG` to a version tag (such as `v20261129-1c511b1`) for a reproducible 
 
 ## CI/CD
 
-Push to `master` triggers GitHub Actions to run format, lint, typecheck, build and tests, then build and push the web image to GHCR (`ghcr.io/hmilyld/zerochat`). No registry secrets are needed: the workflow authenticates with `GITHUB_TOKEN`.
+Push to `master` or opening a PR runs format, lint, typecheck, build and tests. It does **not** publish an image.
 
-The relay image (`ghcr.io/hmilyld/zchat-relay`) is published by `relay-image.yml`. Android builds and signed APK releases are handled by `android.yml` and `release-apk.yml`.
+The web image is published only when a `v*` tag is pushed, or when the `CI/CD Pipeline` workflow is manually dispatched with an image tag. Published tags are the version tag, `sha-<commit>` and `latest`. No registry secrets are needed: the workflow authenticates with `GITHUB_TOKEN`.
+
+The relay image (`ghcr.io/hmilyld/zchat-relay`) follows the same policy via `relay-image.yml`. Android builds and signed APK releases are handled by `android.yml` and `release-apk.yml`.
 
 ## Security
 
