@@ -18,12 +18,15 @@ relay 是一个**只依赖 `ws` 的无状态转发进程**，但房间状态全�
 relay 端口默认只绑 `127.0.0.1`，不要直接暴露到公网。客户端内置的地址是
 `https://relay.zchat.cc`（release 构建期写死，换域名必须重新打包）。
 
-## 2. 构建与启动
+## 2. 启动
 
-在仓库根目录：
+镜像发布在 `hmilyld/zchat-relay`，标签与仓库标签对应：`v0.5.3`、`sha-<commit>`，
+同时每次 master 构建会更新 `latest`。
+
+在仓库根目录直接拉取运行：
 
 ```bash
-docker compose -f docker-compose.relay.yml build
+docker compose -f docker-compose.relay.yml pull
 docker compose -f docker-compose.relay.yml up -d
 docker compose -f docker-compose.relay.yml ps
 curl -s http://127.0.0.1:8080/v1/health
@@ -31,8 +34,17 @@ curl -s http://127.0.0.1:8080/v1/health
 
 `/v1/health` 返回 `{"status":"ok","rooms":0}` 即正常。
 
+需要本地改代码验证时再构建，compose 里保留了 `build:`：
+
+```bash
+docker compose -f docker-compose.relay.yml up -d --build
+```
+
 镜像本身是多阶段构建：build 阶段安装依赖并编译到 `dist/`，runtime 阶段只带
-`dist/` 和 `ws`。升级后重建即可，没有需要迁移的数据。
+`dist/` 和 `ws`。升级就是换标签重启，没有需要迁移的数据。
+
+发布新镜像：推 `v*` 标签会随 APK 一起构建；也可以在 Actions 里手动运行
+`Relay Image`，填一个额外标签（例如 `v0.5.3`）。
 
 > 如果构建机走了代理，`docker build` 里的 `npm` / `pnpm` 可能连不上外网。
 > 本机验证时用 `docker build --network=host ...` 可以借用宿主机代理；CI 不需要。
@@ -136,12 +148,12 @@ compose 里 `APK_FILE` 的注释并挂载文件，注意容器内路径要写对
 
 ```bash
 git pull
-docker compose -f docker-compose.relay.yml build
-docker compose -f docker-compose.relay.yml up -d
+RELAY_TAG=v0.5.4 docker compose -f docker-compose.relay.yml pull
+RELAY_TAG=v0.5.4 docker compose -f docker-compose.relay.yml up -d
 curl -s http://127.0.0.1:8080/v1/health
 ```
 
-回滚就是切回上一个提交重新 `build`。relay 没有持久化数据，回滚不涉及数据恢复，
+回滚就是把 `RELAY_TAG` 换回上一个版本再 `pull` + `up -d`。relay 没有持久化数据，回滚不涉及数据恢复，
 只是当前房间会断。
 
 ## 7. 不用 Docker 的等价做法
