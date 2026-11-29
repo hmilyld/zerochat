@@ -16,7 +16,7 @@ relay 是一个**只依赖 `ws` 的无状态转发进程**，但房间状态全�
 ```
 
 relay 端口默认只绑 `127.0.0.1`，不要直接暴露到公网。客户端内置的地址是
-`https://reply.zchat.cc`（release 构建期写死，换域名必须重新打包）。
+`https://relay.zchat.cc`（release 构建期写死，换域名必须重新打包）。
 
 ## 2. 构建与启动
 
@@ -66,10 +66,10 @@ map $http_upgrade $connection_upgrade {
 server {
     listen 443 ssl;
     http2 on;
-    server_name reply.zchat.cc;
+    server_name relay.zchat.cc;
 
-    ssl_certificate     /etc/letsencrypt/live/reply.zchat.cc/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/reply.zchat.cc/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/relay.zchat.cc/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/relay.zchat.cc/privkey.pem;
 
     # 单帧上限 12 MiB，反代不能比它小。
     client_max_body_size 12m;
@@ -95,11 +95,11 @@ server {
 证书用 certbot 申请：
 
 ```bash
-certbot --nginx -d reply.zchat.cc
+certbot --nginx -d relay.zchat.cc
 ```
 
 改完 `nginx -t && systemctl reload nginx`，再用浏览器或
-`wscat -c wss://reply.zchat.cc/v1/ws` 确认升级握手返回 401（没有 ticket 就应该是
+`wscat -c wss://relay.zchat.cc/v1/ws` 确认升级握手返回 401（没有 ticket 就应该是
 401，而不是 502/504）。
 
 ### APK 下载

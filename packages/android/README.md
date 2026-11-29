@@ -100,7 +100,7 @@ GRADLE_USER_HOME=/tmp/guh-noproxy ./gradlew :app:assembleDebug
 
 ```bash
 # 发布包（R8 已开启）；地址必须显式传入
-./gradlew :app:assembleRelease -PzchatRelayBaseUrl=https://reply.zchat.cc
+./gradlew :app:assembleRelease -PzchatRelayBaseUrl=https://relay.zchat.cc
 ls app/build/outputs/apk/release/app-release.apk
 
 # 校验签名
@@ -128,7 +128,7 @@ ls app/build/outputs/apk/release/app-release.apk
 2. 提交后打标签，标签必须是 `v` + `versionName`，否则工作流直接失败：
    `git tag v0.5.3 && git push origin v0.5.3`
 3. 工作流用 secrets 还原签名文件，构建
-   `assembleRelease -PzchatRelayBaseUrl=https://reply.zchat.cc`，校验签名后把
+   `assembleRelease -PzchatRelayBaseUrl=https://relay.zchat.cc`，校验签名后把
    `zchat-<version>.apk` 与 `.sha256` 挂到 Release。
 
 需要的仓库 secrets：

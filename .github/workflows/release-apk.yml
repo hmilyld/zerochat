@@ -69,7 +69,7 @@ jobs:
         run: >
           ./gradlew
           :app:assembleRelease
-          -PzchatRelayBaseUrl=https://reply.zchat.cc
+          -PzchatRelayBaseUrl=https://relay.zchat.cc
           --stacktrace
 
       - name: Verify signature
