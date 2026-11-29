@@ -80,7 +80,7 @@ export type JoinResult =
 export type CreateResult = { code: string; roomId: string; ticket: string; expiresAt: number };
 
 /**
- * 房间状态机 + 盲转发（`docs/BACKEND-CHANGES.md` §2–§3）。
+ * 房间状态机 + 盲转发（`docs/PROTOCOL.md` §2、§5）。
  *
  * 三条不可妥协的规则：
  * 1. 服务端从不存消息，也不解析 0x10–0x30 的 payload；
@@ -127,10 +127,7 @@ export class RoomService {
 
     this.rooms.set(roomId, room);
     this.byCode.set(code, roomId);
-    room.waitingTimer = setTimeout(
-      () => this.destroy(room, CloseReason.WAITING_TIMEOUT),
-      this.timings.waitingMs,
-    );
+    room.waitingTimer = setTimeout(() => this.destroy(room, CloseReason.WAITING_TIMEOUT), this.timings.waitingMs);
     room.waitingTimer.unref();
 
     return { code, roomId, ticket: this.issueTicket(room, 0), expiresAt: room.expiresAt };

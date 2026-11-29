@@ -27,6 +27,7 @@ export function useChatCrypto(roomId?: string) {
 
     const peerPubBytes = base64ToPublicKey(peerPublicKey);
     const sharedSecret = computeSharedSecret(keyPairRef.current.privateKey, peerPubBytes);
+    // 兼容现有 Web 协议：KDF salt 固定为 roomId；握手 payload 里的 salt 仅为字段兼容保留。
     const saltBytes = new TextEncoder().encode(roomId || 'zerochat');
     const aesKeyRaw = deriveAESKey(sharedSecret, saltBytes, 'zerochat-room-key');
 
@@ -34,81 +35,95 @@ export function useChatCrypto(roomId?: string) {
   }, [peerPublicKey, roomId, setAesKey]);
 
   // Encrypt text with @noble/ciphers AES-GCM
-  const encryptText = useCallback(async (text: string): Promise<string> => {
-    if (!aesKey) throw new Error('No AES key');
-    const encoded = new TextEncoder().encode(text);
-    return encryptAES(aesKey, encoded);
-  }, [aesKey]);
+  const encryptText = useCallback(
+    async (text: string): Promise<string> => {
+      if (!aesKey) throw new Error('No AES key');
+      const encoded = new TextEncoder().encode(text);
+      return encryptAES(aesKey, encoded);
+    },
+    [aesKey],
+  );
 
   // Encrypt an image
-  const encryptImage = useCallback(async (imageBytes: ArrayBuffer, mimeType: string, caption?: string): Promise<string> => {
-    if (!aesKey) throw new Error('No AES key');
+  const encryptImage = useCallback(
+    async (imageBytes: ArrayBuffer, mimeType: string, caption?: string): Promise<string> => {
+      if (!aesKey) throw new Error('No AES key');
 
-    const imgArr = new Uint8Array(imageBytes);
-    let plaintext: Uint8Array;
+      const imgArr = new Uint8Array(imageBytes);
+      let plaintext: Uint8Array;
 
-    if (caption && caption.trim()) {
-      // IMAGE_TEXT format: prefix + mime + \x00 + 4-byte imgLen + image + text
-      const prefix = new TextEncoder().encode('IMAGE_TEXT:' + mimeType + '\x00');
-      const lenBuf = new Uint8Array(4);
-      new DataView(lenBuf.buffer).setUint32(0, imgArr.length);
-      const textBytes = new TextEncoder().encode(caption.trim());
+      if (caption && caption.trim()) {
+        // IMAGE_TEXT format: prefix + mime + \x00 + 4-byte imgLen + image + text
+        const prefix = new TextEncoder().encode('IMAGE_TEXT:' + mimeType + '\x00');
+        const lenBuf = new Uint8Array(4);
+        new DataView(lenBuf.buffer).setUint32(0, imgArr.length);
+        const textBytes = new TextEncoder().encode(caption.trim());
 
-      const total = prefix.length + 4 + imgArr.length + textBytes.length;
-      plaintext = new Uint8Array(total);
-      let off = 0;
-      plaintext.set(prefix, off); off += prefix.length;
-      plaintext.set(lenBuf, off); off += 4;
-      plaintext.set(imgArr, off); off += imgArr.length;
-      plaintext.set(textBytes, off);
-    } else {
-      // IMAGE format: prefix + mime + \x00 + image
-      const prefix = new TextEncoder().encode('IMAGE:' + mimeType + '\x00');
-      plaintext = new Uint8Array(prefix.length + imgArr.length);
-      plaintext.set(prefix);
-      plaintext.set(imgArr, prefix.length);
-    }
+        const total = prefix.length + 4 + imgArr.length + textBytes.length;
+        plaintext = new Uint8Array(total);
+        let off = 0;
+        plaintext.set(prefix, off);
+        off += prefix.length;
+        plaintext.set(lenBuf, off);
+        off += 4;
+        plaintext.set(imgArr, off);
+        off += imgArr.length;
+        plaintext.set(textBytes, off);
+      } else {
+        // IMAGE format: prefix + mime + \x00 + image
+        const prefix = new TextEncoder().encode('IMAGE:' + mimeType + '\x00');
+        plaintext = new Uint8Array(prefix.length + imgArr.length);
+        plaintext.set(prefix);
+        plaintext.set(imgArr, prefix.length);
+      }
 
-    return encryptAES(aesKey, plaintext);
-  }, [aesKey]);
+      return encryptAES(aesKey, plaintext);
+    },
+    [aesKey],
+  );
 
   // Decrypt message and determine type
-  const decryptMessage = useCallback(async (encryptedBase64: string): Promise<{
-    content: string;
-    isImage: boolean;
-    imageUrl?: string;
-  }> => {
-    const raw = decryptAES(aesKey!, encryptedBase64);
-    if (!raw) throw new Error('Decryption failed');
+  const decryptMessage = useCallback(
+    async (
+      encryptedBase64: string,
+    ): Promise<{
+      content: string;
+      isImage: boolean;
+      imageUrl?: string;
+    }> => {
+      const raw = decryptAES(aesKey!, encryptedBase64);
+      if (!raw) throw new Error('Decryption failed');
 
-    // Check header prefix (raw bytes at start)
-    const header = new TextDecoder().decode(raw.slice(0, Math.min(30, raw.length)));
+      // Check header prefix (raw bytes at start)
+      const header = new TextDecoder().decode(raw.slice(0, Math.min(30, raw.length)));
 
-    if (header.startsWith('IMAGE_TEXT:')) {
-      // Parse: "IMAGE_TEXT:" + mime + \x00 + 4-byte imgLen + image + text
-      const mimeEnd = findNull(raw, 11); // skip "IMAGE_TEXT:"
-      const mimeType = new TextDecoder().decode(raw.slice(11, mimeEnd));
+      if (header.startsWith('IMAGE_TEXT:')) {
+        // Parse: "IMAGE_TEXT:" + mime + \x00 + 4-byte imgLen + image + text
+        const mimeEnd = findNull(raw, 11); // skip "IMAGE_TEXT:"
+        const mimeType = new TextDecoder().decode(raw.slice(11, mimeEnd));
 
-      const imgLen = new DataView(raw.buffer, raw.byteOffset + mimeEnd + 1, 4).getUint32(0);
-      const imgStart = mimeEnd + 5;
-      const imgEnd = imgStart + imgLen;
-      const imgBytes = raw.slice(imgStart, imgEnd);
-      const caption = new TextDecoder().decode(raw.slice(imgEnd));
+        const imgLen = new DataView(raw.buffer, raw.byteOffset + mimeEnd + 1, 4).getUint32(0);
+        const imgStart = mimeEnd + 5;
+        const imgEnd = imgStart + imgLen;
+        const imgBytes = raw.slice(imgStart, imgEnd);
+        const caption = new TextDecoder().decode(raw.slice(imgEnd));
 
-      const blob = new Blob([imgBytes], { type: mimeType });
-      return { content: caption, isImage: true, imageUrl: URL.createObjectURL(blob) };
-    }
+        const blob = new Blob([imgBytes], { type: mimeType });
+        return { content: caption, isImage: true, imageUrl: URL.createObjectURL(blob) };
+      }
 
-    if (header.startsWith('IMAGE:')) {
-      const mimeEnd = findNull(raw, 6); // skip "IMAGE:"
-      const mimeType = new TextDecoder().decode(raw.slice(6, mimeEnd));
-      const imgBytes = raw.slice(mimeEnd + 1);
-      const blob = new Blob([imgBytes], { type: mimeType });
-      return { content: '', isImage: true, imageUrl: URL.createObjectURL(blob) };
-    }
+      if (header.startsWith('IMAGE:')) {
+        const mimeEnd = findNull(raw, 6); // skip "IMAGE:"
+        const mimeType = new TextDecoder().decode(raw.slice(6, mimeEnd));
+        const imgBytes = raw.slice(mimeEnd + 1);
+        const blob = new Blob([imgBytes], { type: mimeType });
+        return { content: '', isImage: true, imageUrl: URL.createObjectURL(blob) };
+      }
 
-    return { content: new TextDecoder().decode(raw), isImage: false };
-  }, [aesKey]);
+      return { content: new TextDecoder().decode(raw), isImage: false };
+    },
+    [aesKey],
+  );
 
   const getExchangeData = (): { publicKey: string; salt: string } => {
     const salt = randomBytes(32);

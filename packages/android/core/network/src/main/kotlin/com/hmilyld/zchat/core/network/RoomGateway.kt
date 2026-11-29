@@ -23,7 +23,7 @@ data class JoinedRoom(
     val idleMs: Long? = null,
 )
 
-/** 与服务端错误码一一对应（`docs/BACKEND-CHANGES.md` §1）。 */
+/** 与服务端错误码一一对应（`docs/PROTOCOL.md` §6）。 */
 enum class RelayFailure {
     ROOM_NOT_FOUND,
     ROOM_FULL,
@@ -46,7 +46,7 @@ sealed interface RoomResult<out T> {
 
 /**
  * 传输层抽象。v1 只有 HTTP + WebSocket；保留接口是为了 v2 换直连时
- * 不动 repository 与 UI（见 `docs/ANDROID-PLAN.md` §4.2）。
+ * 不动 repository 与 UI（见 `docs/ANDROID.md` §3.2）。
  */
 interface RoomGateway {
     suspend fun createRoom(): RoomResult<CreatedRoom>

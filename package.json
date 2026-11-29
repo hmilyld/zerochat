@@ -1,10 +1,57 @@
 {
   "name": "zerochat",
   "private": true,
+  "license": "MIT",
+  "description": "End-to-end encrypted ephemeral messaging with a blind relay.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hmilyld/zerochat.git"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev:backend": "pnpm --filter @zerochat/backend dev",
     "dev:frontend": "pnpm --filter @zerochat/frontend dev",
+    "dev:relay": "pnpm --filter @zerochat/relay dev",
     "build:frontend": "pnpm --filter @zerochat/frontend build",
-    "build": "pnpm build:frontend"
+    "build:relay": "pnpm --filter @zerochat/relay build",
+    "build": "pnpm build:frontend",
+    "typecheck": "pnpm run typecheck:shared && pnpm run typecheck:backend && pnpm run typecheck:frontend && pnpm run typecheck:relay",
+    "typecheck:shared": "tsc -p packages/shared/tsconfig.json --noEmit",
+    "typecheck:backend": "tsc -p packages/backend/tsconfig.json --noEmit",
+    "typecheck:frontend": "tsc -b packages/frontend/tsconfig.json",
+    "typecheck:relay": "tsc -p packages/relay/tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm run test:shared && pnpm run test:backend && pnpm run test:frontend && pnpm run test:relay",
+    "test:shared": "pnpm --filter @zerochat/shared test",
+    "test:backend": "pnpm --filter @zerochat/backend test",
+    "test:frontend": "pnpm --filter @zerochat/frontend test",
+    "test:relay": "pnpm --filter @zerochat/relay test",
+    "test:coverage": "pnpm run coverage:shared && pnpm run coverage:backend && pnpm run coverage:frontend",
+    "coverage:shared": "node --import tsx --test --experimental-test-coverage packages/shared/test/*.test.ts",
+    "coverage:backend": "node --import tsx --test --experimental-test-coverage packages/backend/test/*.test.ts",
+    "coverage:frontend": "pnpm --filter @zerochat/frontend test:coverage"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@babel/core": "^7.29.6",
+      "baseline-browser-mapping": "^2.11.0",
+      "browserslist": "^4.29.6",
+      "source-map-js": "^1.2.4"
+    }
   }
 }

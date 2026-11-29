@@ -115,8 +115,7 @@ export function createRelay(options: RelayOptions = {}) {
         });
         return;
       }
-      const status =
-        result.error === 'ROOM_FULL' ? 409 : result.error === 'ROOM_EXPIRED' ? 410 : 404;
+      const status = result.error === 'ROOM_FULL' ? 409 : result.error === 'ROOM_EXPIRED' ? 410 : 404;
       json(res, status, { error: result.error });
       return;
     }
@@ -126,9 +125,7 @@ export function createRelay(options: RelayOptions = {}) {
 
   function rejectUpgrade(socket: Duplex, status: number): void {
     const text = status === 429 ? 'Too Many Requests' : 'Unauthorized';
-    socket.write(
-      `HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
-    );
+    socket.write(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     socket.destroy();
   }
 
@@ -149,11 +146,7 @@ export function createRelay(options: RelayOptions = {}) {
 
     const ticket = url.searchParams.get('ticket');
     const resume = url.searchParams.get('resume');
-    const redeemed = ticket
-      ? rooms.redeemTicket(ticket)
-      : resume
-        ? rooms.redeemResume(resume)
-        : null;
+    const redeemed = ticket ? rooms.redeemTicket(ticket) : resume ? rooms.redeemResume(resume) : null;
 
     if (!redeemed) {
       // 明确告诉客户端"这个房间/凭证没了"，避免它按网络故障无限重试。

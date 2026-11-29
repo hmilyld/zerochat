@@ -1,7 +1,7 @@
 package com.hmilyld.zchat.core.data
 
 /**
- * 会话状态机（`docs/ANDROID-PLAN.md` §4.3 的实现形态）。
+ * 会话状态机（`docs/ANDROID.md` §3.3 的实现形态）。
  * UI 只观察这一个类型，不接触传输层细节。
  */
 sealed interface SessionState {
@@ -19,7 +19,7 @@ sealed interface SessionState {
 
     data object Joining : SessionState
 
-    /** 双方都在房间里，等待密钥握手完成（M3）。 */
+    /** 双方都在房间里，等待密钥握手完成（见 `docs/ANDROID.md` §3.3）。 */
     data object Handshaking : SessionState
 
     /** 握手完成，可以收发。 [sas] 供口头核对。 */

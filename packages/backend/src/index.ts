@@ -1,57 +1,35 @@
 import './env.ts'; // load .env.local / .env.production based on NODE_ENV
-import express from 'express';
 import { createServer } from 'http';
-import helmet from 'helmet';
-import cors from 'cors';
-import rateLimit from 'express-rate-limit';
-import { connectRedis } from './redis/client.ts';
-import { messageRouter } from './api/message.ts';
-import { roomRouter } from './api/room.ts';
+import { createApp } from './app.ts';
+import {
+  connectRedis,
+  createRoom,
+  destroyRoom,
+  getAndDeleteCiphertext,
+  getRoom,
+  joinRoom,
+  storeCiphertext,
+  touchRoom,
+} from './redis/client.ts';
 import { setupWebSocket } from './websocket/server.ts';
 
 const PORT = parseInt(process.env.PORT || '3001', 10);
-const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
 
-const app = express();
+const store = {
+  storeCiphertext,
+  getAndDeleteCiphertext,
+  createRoom,
+  joinRoom,
+  getRoom,
+  destroyRoom,
+  touchRoom,
+};
 
-app.use(helmet({
-  contentSecurityPolicy: false, // CSP belongs on frontend nginx, not JSON API
-}));
-app.use(cors({ origin: CORS_ORIGIN }));
-app.use(express.json({ limit: '5mb' }));
-
-// Rate limiting for read-and-destroy (both GET and POST variants)
-const readLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: '请求过于频繁，请稍后再试' },
-  keyGenerator: (req) => req.ip || 'unknown',
-});
-app.use('/api/message/:id', readLimiter);
-
-// Global rate limit for message/room creation
-const createLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: '请求过于频繁，请稍后再试' },
-  keyGenerator: (req) => req.ip || 'unknown',
-});
-app.use('/api/message', createLimiter);
-app.use('/api/room', createLimiter);
-
-app.use(roomRouter);
-app.use(messageRouter);
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
+const app = createApp(store, { trustProxy: TRUST_PROXY });
 
 const server = createServer(app);
-setupWebSocket(server);
+setupWebSocket(server, store);
 
 async function start() {
   await connectRedis();

@@ -45,9 +45,7 @@ sdk.dir=/path/to/Android/Sdk
 
 ## 当前状态
 
-**M0 完成**：工程骨架、7 个模块、Material 3 主题、三个可导航 destination、CI。
-
-**M1 完成**：`:core:crypto` 全部实现并通过协议向量校验。
+Android 客户端功能已实现并随 `v0.5.4` 发布。协议向量、帧编解码、repository/状态机测试在 CI 中运行；真机/模拟器的 TalkBack 走查与 Baseline Profile 生成仍需手动完成。签名与发布见 [`docs/RELEASE.md`](../../docs/RELEASE.md)。
 
 | 能力 | 入口 |
 |---|---|
@@ -64,17 +62,9 @@ sdk.dir=/path/to/Android/Sdk
 node ../../docs/vectors/generate.mjs
 ```
 
-**M2 完成**：relay（`packages/relay`）、帧编解码、HTTP/WS 客户端、`RoomRepository`、ViewModel 与三个页面已接通；`RelayEndToEndTest` 会启动真实 relay 跑完整生命周期。
-
-**M3 完成**：`SecureChannel` 实现完整握手与双向确认，仓库层用计数器 nonce 收发文本，聊天页有消息列表、输入框与安全码展示。
-
-**M4 进行中**：图片收发、断线 resume 与 `SESSION_RESET` 重握手、`FLAG_SECURE`、release 禁明文均已完成。
-
-5 种语言、相机拍摄与无障碍改写已完成。**尚需真机/模拟器**：TalkBack 走查与 Baseline Profile 生成。签名已完成（见下节）。下一步 M5：单测补齐与自签名 APK 的发布流程。
-
 ## 注意
 
-- 本仓库没有 Hilt：KSP 版本尚未对齐 Kotlin 2.4.21，M0 使用手写依赖容器（见 `docs/ANDROID-PLAN.md` §11.2 偏离项 D5）。
+- 当前使用手写依赖容器，未引入 Hilt（见 [docs/ANDROID.md](../../docs/ANDROID.md) §7 已知偏离 D5）。
 - 不提交 `local.properties`、`*.jks`、`keystore.properties`。
 - 若依赖下载卡住或报 `Remote host terminated the handshake`，先看全局 `~/.gradle/gradle.properties` 里的 `systemProp.*.proxyHost`。Gradle 的并发下载容易被不稳定的代理打断，而 `curl` 单线程请求可能仍然正常。临时绕开而不改全局配置：
 
@@ -124,9 +114,9 @@ ls app/build/outputs/apk/release/app-release.apk
 
 `.github/workflows/release-apk.yml` 在推送 `v*` 标签时构建并发布 GitHub Release：
 
-1. 改 `app/build.gradle.kts`：`versionCode` +1，`versionName` 写成新版本（如 `0.5.3`）
+1. 改 `app/build.gradle.kts`：`versionCode` +1，`versionName` 写成新版本（如 `0.5.4`）
 2. 提交后打标签，标签必须是 `v` + `versionName`，否则工作流直接失败：
-   `git tag v0.5.3 && git push origin v0.5.3`
+   `git tag v0.5.4 && git push origin v0.5.4`
 3. 工作流用 secrets 还原签名文件，构建
    `assembleRelease -PzchatRelayBaseUrl=https://relay.zchat.cc`，校验签名后把
    `zchat-<version>.apk` 与 `.sha256` 挂到 Release。

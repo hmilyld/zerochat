@@ -10,7 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 /**
- * ZC/1 relay 的 HTTP 端点（`docs/BACKEND-CHANGES.md` §1）。
+ * ZC/1 relay 的 HTTP 端点（`docs/PROTOCOL.md` §2）。
  * 只有三个调用：建房、加入、健康检查（后者由运维使用，不在 App 里）。
  */
 class RelayApi(

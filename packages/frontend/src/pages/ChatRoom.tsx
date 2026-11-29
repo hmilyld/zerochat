@@ -153,32 +153,35 @@ export default function ChatRoom() {
     }
   }, [input, isReady, encrypting, encryptText, roomId, send, addDecryptedMessage]);
 
-  const handleSendImage = useCallback(async (bytes: ArrayBuffer, mimeType: string) => {
-    if (!isReady || encrypting) return;
-    setEncrypting(true);
-    try {
-      const caption = input.trim();
-      const encrypted = await encryptImage(bytes, mimeType, caption);
-      send({ type: 'send-message', roomId, encryptedData: encrypted });
-      lastActivityRef.current = Date.now();
-      const blob = new Blob([bytes], { type: mimeType });
-      const imageUrl = URL.createObjectURL(blob);
-      addDecryptedMessage({
-        id: randomId(),
-        content: caption,
-        isImage: true,
-        imageUrl,
-        fromMe: true,
-        timestamp: Date.now(),
-      });
-      if (caption) setInput('');
-      setShowImageUpload(false);
-    } catch (err) {
-      console.error('Image encrypt failed:', err);
-    } finally {
-      setEncrypting(false);
-    }
-  }, [input, isReady, encrypting, encryptImage, roomId, send, addDecryptedMessage]);
+  const handleSendImage = useCallback(
+    async (bytes: ArrayBuffer, mimeType: string) => {
+      if (!isReady || encrypting) return;
+      setEncrypting(true);
+      try {
+        const caption = input.trim();
+        const encrypted = await encryptImage(bytes, mimeType, caption);
+        send({ type: 'send-message', roomId, encryptedData: encrypted });
+        lastActivityRef.current = Date.now();
+        const blob = new Blob([bytes], { type: mimeType });
+        const imageUrl = URL.createObjectURL(blob);
+        addDecryptedMessage({
+          id: randomId(),
+          content: caption,
+          isImage: true,
+          imageUrl,
+          fromMe: true,
+          timestamp: Date.now(),
+        });
+        if (caption) setInput('');
+        setShowImageUpload(false);
+      } catch (err) {
+        console.error('Image encrypt failed:', err);
+      } finally {
+        setEncrypting(false);
+      }
+    },
+    [input, isReady, encrypting, encryptImage, roomId, send, addDecryptedMessage],
+  );
 
   const handleDestroy = () => {
     send({ type: 'destroy-room', roomId });
@@ -194,14 +197,26 @@ export default function ChatRoom() {
       {/* Header */}
       <div className="flex items-center justify-between py-2 px-1 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
         <div className="flex items-center gap-2 min-w-0">
-          <Button variant="ghost" size="icon" className="flex-shrink-0" onClick={() => { disconnect(); reset(); navigate('/'); }}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="flex-shrink-0"
+            onClick={() => {
+              disconnect();
+              reset();
+              navigate('/');
+            }}
+          >
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium truncate text-gray-900 dark:text-gray-100">{t('chat.entryTitle')}</p>
               {roomId && (
-                <span className="text-xs text-gray-400 dark:text-gray-500 font-mono bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded truncate" title={roomId}>
+                <span
+                  className="text-xs text-gray-400 dark:text-gray-500 font-mono bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded truncate"
+                  title={roomId}
+                >
                   {roomId.slice(0, 8)}...
                 </span>
               )}
@@ -210,7 +225,8 @@ export default function ChatRoom() {
               {peerConnected ? (isReady ? t('chat.encrypted') : t('chat.negotiating')) : t('chat.waiting')}
               {isReady && (
                 <span className="ml-2 text-gray-400 dark:text-gray-500">
-                  {t('chat.idle')}: {String(Math.floor(idleSeconds / 60)).padStart(2, '0')}:{String(idleSeconds % 60).padStart(2, '0')}
+                  {t('chat.idle')}: {String(Math.floor(idleSeconds / 60)).padStart(2, '0')}:
+                  {String(idleSeconds % 60).padStart(2, '0')}
                 </span>
               )}
             </p>
@@ -221,19 +237,10 @@ export default function ChatRoom() {
             <Shield className="w-3 h-3" />
             {fingerprint}
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            title={t('chat.invite')}
-            onClick={() => setShowInvite(true)}
-          >
+          <Button variant="ghost" size="icon" title={t('chat.invite')} onClick={() => setShowInvite(true)}>
             <Share2 className="w-4 h-4" />
           </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => setDestroyConfirm(true)}
-          >
+          <Button variant="destructive" size="sm" onClick={() => setDestroyConfirm(true)}>
             {t('chat.destroy')}
           </Button>
         </div>
@@ -250,15 +257,24 @@ export default function ChatRoom() {
             </div>
           ) : (
             <MessageBubble key={msg.id} message={msg} />
-          )
+          ),
         )}
         {peerTyping && (
           <div className="flex justify-start mb-3">
             <div className="bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-2xl rounded-bl-md px-4 py-2.5 shadow-sm">
               <div className="flex gap-1">
-                <span className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-600 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-600 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-600 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span
+                  className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-600 rounded-full animate-bounce"
+                  style={{ animationDelay: '0ms' }}
+                />
+                <span
+                  className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-600 rounded-full animate-bounce"
+                  style={{ animationDelay: '150ms' }}
+                />
+                <span
+                  className="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-600 rounded-full animate-bounce"
+                  style={{ animationDelay: '300ms' }}
+                />
               </div>
             </div>
           </div>
@@ -274,9 +290,7 @@ export default function ChatRoom() {
               <X className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
           </div>
-          <ImageUploader
-            onImageReady={(bytes, mimeType) => handleSendImage(bytes, mimeType)}
-          />
+          <ImageUploader onImageReady={(bytes, mimeType) => handleSendImage(bytes, mimeType)} />
         </div>
       )}
 
@@ -302,11 +316,7 @@ export default function ChatRoom() {
             className="flex-1"
             disabled={!isReady || encrypting}
           />
-          <Button
-            size="icon"
-            onClick={handleSendText}
-            disabled={!input.trim() || !isReady || encrypting}
-          >
+          <Button size="icon" onClick={handleSendText} disabled={!input.trim() || !isReady || encrypting}>
             {encrypting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
           </Button>
         </div>

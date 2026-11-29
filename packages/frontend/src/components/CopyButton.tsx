@@ -36,7 +36,7 @@ export default function CopyButton({ text, label, preface }: Props) {
   return (
     <Button onClick={handleCopy} variant={copied ? 'secondary' : 'default'} className="gap-2">
       {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-      {copied ? t('create.copied') : (label || t('create.copyLink'))}
+      {copied ? t('create.copied') : label || t('create.copyLink')}
     </Button>
   );
 }

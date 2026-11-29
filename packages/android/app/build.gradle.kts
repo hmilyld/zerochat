@@ -22,8 +22,8 @@ android {
         applicationId = "com.hmilyld.zchat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.5.3"
+        versionCode = 24
+        versionName = "0.5.4"
 
         // 地址是编译期写死的：debug 默认指向模拟器宿主机，release 必须显式传入且为 https。
         val relayBaseUrl = providers.gradleProperty("zchatRelayBaseUrl").orNull

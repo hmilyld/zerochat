@@ -11,21 +11,21 @@ services:
     image: ghcr.io/hmilyld/zchat-relay:${RELAY_TAG:-latest}
     container_name: zchat-relay
     ports:
-      - "127.0.0.1:${RELAY_PORT:-8080}:8080"
+      - '127.0.0.1:${RELAY_PORT:-8080}:8080'
     environment:
-      PORT: "8080"
+      PORT: '8080'
       # 反代之后必须开，否则限流看到的全是 127.0.0.1。
-      TRUST_PROXY: "${TRUST_PROXY:-1}"
+      TRUST_PROXY: '${TRUST_PROXY:-1}'
       # 等待对方加入：3 分钟。
-      WAITING_MS: "${WAITING_MS:-180000}"
+      WAITING_MS: '${WAITING_MS:-180000}'
       # 掉线宽限：5 分钟；显式退出仍然立即销毁房间。
-      GRACE_MS: "${GRACE_MS:-300000}"
+      GRACE_MS: '${GRACE_MS:-300000}'
       # 两人都在时的空闲上限：10 分钟。
-      IDLE_MS: "${IDLE_MS:-600000}"
+      IDLE_MS: '${IDLE_MS:-600000}'
     restart: unless-stopped
     # 房间状态在内存里，只能单副本；不要加 deploy.replicas，不要挂负载均衡。
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/v1/health"]
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/v1/health']
       interval: 30s
       timeout: 3s
       retries: 3

@@ -7,7 +7,15 @@ import { Loader2, AlertTriangle, ArrowLeft, Lock, Eye, EyeOff } from 'lucide-rea
 import { useT } from '@/i18n/useT';
 import { findNull } from '@/lib/utils';
 
-type Status = 'loading' | 'need-password' | 'verifying-password' | 'decrypting' | 'success-text' | 'success-image' | 'destroyed' | 'error';
+type Status =
+  | 'loading'
+  | 'need-password'
+  | 'verifying-password'
+  | 'decrypting'
+  | 'success-text'
+  | 'success-image'
+  | 'destroyed'
+  | 'error';
 
 export default function ReadMessage() {
   const { t } = useT();
@@ -42,7 +50,10 @@ export default function ReadMessage() {
   useEffect(() => {
     if (!id) return;
     const fragment = window.location.hash.slice(1);
-    if (!fragment) { setStatus('error'); return; }
+    if (!fragment) {
+      setStatus('error');
+      return;
+    }
 
     let cancelled = false;
 
@@ -50,9 +61,15 @@ export default function ReadMessage() {
       try {
         const res = await fetch(`/api/message/${id}/read`, { method: 'POST' });
         if (cancelled) return;
-        if (!res.ok) { setStatus('destroyed'); return; }
+        if (!res.ok) {
+          setStatus('destroyed');
+          return;
+        }
         const data = await res.json();
-        if (!data.ciphertext) { setStatus('destroyed'); return; }
+        if (!data.ciphertext) {
+          setStatus('destroyed');
+          return;
+        }
         if (cancelled) return;
 
         setCiphertext(data.ciphertext);
@@ -62,7 +79,10 @@ export default function ReadMessage() {
         } else {
           const key = base64ToBytes(fragment);
           const decrypted = decryptAES(key, data.ciphertext);
-          if (!decrypted) { setStatus('error'); return; }
+          if (!decrypted) {
+            setStatus('error');
+            return;
+          }
           showDecrypted(decrypted);
         }
       } catch {
@@ -72,7 +92,10 @@ export default function ReadMessage() {
 
     // Defer so Strict Mode unmount clears timer before fetch fires
     const timer = setTimeout(doFetch, 0);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [id]);
 
   function showDecrypted(decrypted: Uint8Array) {
@@ -135,9 +158,21 @@ export default function ReadMessage() {
 
   const stateConfig: Record<Status, { icon: React.ReactNode; title: string; desc: string }> = {
     loading: { icon: <Loader2 className="w-10 h-10 animate-spin text-blue-500" />, title: t('read.loading'), desc: '' },
-    decrypting: { icon: <Loader2 className="w-10 h-10 animate-spin text-blue-500" />, title: t('read.decrypting'), desc: '' },
-    'need-password': { icon: <Lock className="w-10 h-10 text-blue-500" />, title: t('read.needPassword'), desc: t('read.passwordDesc') },
-    'verifying-password': { icon: <Loader2 className="w-10 h-10 animate-spin text-blue-500" />, title: t('read.verifying'), desc: '' },
+    decrypting: {
+      icon: <Loader2 className="w-10 h-10 animate-spin text-blue-500" />,
+      title: t('read.decrypting'),
+      desc: '',
+    },
+    'need-password': {
+      icon: <Lock className="w-10 h-10 text-blue-500" />,
+      title: t('read.needPassword'),
+      desc: t('read.passwordDesc'),
+    },
+    'verifying-password': {
+      icon: <Loader2 className="w-10 h-10 animate-spin text-blue-500" />,
+      title: t('read.verifying'),
+      desc: '',
+    },
     'success-text': { icon: null, title: '', desc: '' },
     'success-image': { icon: null, title: '', desc: '' },
     destroyed: {
@@ -207,7 +242,9 @@ export default function ReadMessage() {
               placeholder={t('read.passwordPlaceholder')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handlePasswordVerify(); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handlePasswordVerify();
+              }}
               autoFocus
             />
             <button
@@ -218,9 +255,7 @@ export default function ReadMessage() {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          {passwordError && (
-            <p className="text-sm text-red-600 dark:text-red-400 text-center">{passwordError}</p>
-          )}
+          {passwordError && <p className="text-sm text-red-600 dark:text-red-400 text-center">{passwordError}</p>}
           <Button
             className="w-full"
             onClick={handlePasswordVerify}

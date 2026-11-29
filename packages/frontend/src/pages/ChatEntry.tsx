@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { ArrowLeft, Plus, LogIn, Loader2 } from 'lucide-react';
 import { useT } from '@/i18n/useT';
+import { errorMessage } from '@/lib/errors';
 
 export default function ChatEntry() {
   const { t } = useT();
@@ -26,11 +27,14 @@ export default function ChatEntry() {
         const roomId = joinId.trim();
         setJoining(true);
         fetch(`/api/room/${roomId}/join`, { method: 'POST' })
-          .then(res => {
-            if (!res.ok) return res.json().then(d => { throw new Error(d.error || '加入失败'); });
+          .then((res) => {
+            if (!res.ok)
+              return res.json().then((d) => {
+                throw new Error(d.error || '加入失败');
+              });
             navigate(`/chat/${roomId}`);
           })
-          .catch(err => setError(err.message))
+          .catch((err) => setError(errorMessage(err, '加入失败')))
           .finally(() => setJoining(false));
       }, 0);
     }
@@ -44,8 +48,8 @@ export default function ChatEntry() {
       if (!res.ok) throw new Error('创建失败');
       const { roomId } = await res.json();
       navigate(`/chat/${roomId}`);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err, '创建失败'));
     } finally {
       setCreating(false);
     }
@@ -63,8 +67,8 @@ export default function ChatEntry() {
         throw new Error(data.error || '加入失败');
       }
       navigate(`/chat/${roomId}`);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err, '加入失败'));
     } finally {
       setJoining(false);
     }

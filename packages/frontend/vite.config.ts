@@ -7,10 +7,11 @@ import { execSync } from 'child_process';
 
 function getVersion(): string {
   try {
-    if (process.env.APP_VERSION) return `v${process.env.APP_VERSION}`;
+    const normalize = (value: string) => (value.startsWith('v') ? value : `v${value}`);
+    if (process.env.APP_VERSION) return normalize(process.env.APP_VERSION.trim());
     const versionFile = path.join(__dirname, '.version');
     try {
-      return readFileSync(versionFile, 'utf-8').trim();
+      return normalize(readFileSync(versionFile, 'utf-8').trim());
     } catch {}
     const date = execSync('git log -1 --format=%cd --date=format:%Y%m%d').toString().trim();
     const hash = execSync('git rev-parse --short HEAD').toString().trim();

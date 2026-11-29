@@ -4,7 +4,7 @@
 FROM node:22-alpine AS build
 
 WORKDIR /repo
-RUN npm install -g pnpm@10
+RUN npm install -g pnpm@10.34.9
 
 # 先只拷工作区清单，让依赖层可以缓存。
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json tsconfig.base.json ./

@@ -1,31 +1,25 @@
 #!/bin/sh
+set -eu
 
-# 设置Redis密码（如果提供了环境变量）
-if [ -n "$REDIS_PASSWORD" ]; then
-    echo "requirepass $REDIS_PASSWORD" > /etc/redis.conf
-    echo "dir /data" >> /etc/redis.conf
-    echo "save 60 1000" >> /etc/redis.conf
-else
-    echo "dir /data" > /etc/redis.conf
-    echo "save 60 1000" >> /etc/redis.conf
+# 生产镜像不允许无密码 Redis；本地 `make dev` 走 dev.sh，不走这个脚本。
+if [ "${NODE_ENV:-production}" = "production" ] && [ -z "${REDIS_PASSWORD:-}" ]; then
+  echo "REDIS_PASSWORD is required in production" >&2
+  exit 1
 fi
 
-# 创建数据目录
-mkdir -p /data
+# Redis 配置：有密码时启用 requirepass，没有密码时保持本地开发行为。
+if [ -n "${REDIS_PASSWORD:-}" ]; then
+  printf 'requirepass %s\ndir /data\nsave 60 1000\n' "$REDIS_PASSWORD" > /etc/redis.conf
+  export REDIS_URL="redis://:${REDIS_PASSWORD}@127.0.0.1:6379"
+else
+  printf 'dir /data\nsave 60 1000\n' > /etc/redis.conf
+  export REDIS_URL="redis://127.0.0.1:6379"
+fi
 
-# 启动Redis（后台运行）
-redis-server /etc/redis.conf --daemonize yes
+export PORT="${PORT:-3001}"
+export NODE_ENV="${NODE_ENV:-production}"
 
-# 等待Redis启动
-sleep 2
+mkdir -p /data /var/log/supervisor
 
-# 设置后端环境变量
-export REDIS_URL="redis://:${REDIS_PASSWORD:-}@127.0.0.1:6379"
-export PORT=3001
-
-# 启动后端（后台运行）
-cd /app
-npx tsx packages/backend/src/index.ts &
-
-# 启动前端
-serve -s /app/packages/frontend/dist -l tcp://0.0.0.0:5173
+# 交给 supervisord 监督 Redis、后端和静态站；任一进程退出会自动重启。
+exec supervisord -c /etc/supervisord.conf

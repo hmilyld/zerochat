@@ -28,7 +28,7 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * 房间生命周期 + 加密会话（M2 的房间状态机，M3 接入 ZC/1 握手与消息）。
+ * 房间生命周期 + 加密会话（ZC/1 握手与消息，见 `docs/ANDROID.md`）。
  *
  * 职责边界：
  * - 房间层：建房 / 加入 / 状态迁移 / 退出销毁，一律以服务端为准；
@@ -364,7 +364,7 @@ class RoomRepository(
                 _state.value = SessionState.Failed(frame.errorCode().toFailureReason())
             }
 
-            // IMAGE 在 M4 接入；先原样交给上层，避免静默丢弃。
+            // 其余帧（图片等）原样交给上层，避免静默丢弃。
             else -> _frames.tryEmit(frame)
         }
     }

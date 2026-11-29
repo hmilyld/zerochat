@@ -1,15 +1,14 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useChatStore } from '@/stores/chatStore';
 import { randomId } from '@zerochat/shared';
 import type { ServerMessage } from '@zerochat/shared';
 import { useT } from '@/i18n/useT';
 
-let typingTimer: ReturnType<typeof setTimeout> | null = null;
-
 const WS_BASE = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws`;
 
 export function useWebSocket() {
   const { t } = useT();
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setWs = useChatStore((s) => s.setWs);
   const setConnected = useChatStore((s) => s.setConnected);
   const setRoomInfo = useChatStore((s) => s.setRoomInfo);
@@ -58,8 +57,8 @@ export function useWebSocket() {
         break;
       case 'user-typing':
         setPeerTyping(true);
-        if (typingTimer) clearTimeout(typingTimer);
-        typingTimer = setTimeout(() => setPeerTyping(false), 2000);
+        if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = setTimeout(() => setPeerTyping(false), 2000);
         break;
       case 'peer-disconnected':
         setPeerConnected(false);
@@ -72,6 +71,12 @@ export function useWebSocket() {
         setError(msg.message);
         break;
     }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    };
   }, []);
 
   const connect = useCallback(() => {
