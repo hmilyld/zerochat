@@ -109,7 +109,7 @@ APP_TAG=latest docker compose pull
 docker compose up -d
 ```
 
-`APP_TAG` 用具体版本（如 `v20261129-1c511b1`）可以固定部署版本；不填默认 `latest`。
+`APP_TAG` 用具体版本（如 `v0.5.4`）可以固定部署版本；不填默认 `latest`。
 
 ## 环境变量
 
@@ -135,9 +135,11 @@ docker compose up -d
 
 ## CI/CD
 
-推送代码到 `master` 后，GitHub Actions 会运行格式化检查、lint、类型检查、构建和测试，然后构建并推送 Web 镜像到 GHCR（`ghcr.io/hmilyld/zerochat`）。不需要配置镜像仓库 Secrets：工作流使用自带的 `GITHUB_TOKEN`。
+推送代码到 `master` 或提交 PR 时，GitHub Actions 只运行格式化检查、lint、类型检查、构建和测试，**不会发布镜像**。
 
-relay 镜像（`ghcr.io/hmilyld/zchat-relay`）由 `relay-image.yml` 发布；Android 构建与签名 APK 由 `android.yml` 和 `release-apk.yml` 处理。
+Web 镜像只在推送 `v*` tag，或手动运行 `CI/CD Pipeline` 并填写镜像版本标签时构建推送。发布标签包括版本 tag、`sha-<commit>` 和 `latest`。不需要配置镜像仓库 Secrets：工作流使用自带的 `GITHUB_TOKEN`。
+
+relay 镜像（`ghcr.io/hmilyld/zchat-relay`）由 `relay-image.yml` 按同样策略发布；Android 构建与签名 APK 由 `android.yml` 和 `release-apk.yml` 处理。
 
 ## 安全
 

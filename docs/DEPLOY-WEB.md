@@ -109,8 +109,8 @@ docker compose ps
 
 ```bash
 # 固定版本部署
-APP_TAG=v20261129-1c511b1 docker compose pull
-APP_TAG=v20261129-1c511b1 docker compose up -d
+APP_TAG=v0.5.4 docker compose pull
+APP_TAG=v0.5.4 docker compose up -d
 
 # 回滚到上一个标签
 APP_TAG=<previous-tag> docker compose up -d
