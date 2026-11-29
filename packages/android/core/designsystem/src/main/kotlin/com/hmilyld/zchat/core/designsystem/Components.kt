@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -52,7 +53,7 @@ fun CodeText(
  * 8 格分段输入。视觉上是 8 个格子，实际由一个隐藏的 BasicTextField 接收输入，
  * 粘贴、删除、输入法行为都交给系统，我们只负责画格子。
  *
- * 格子宽度按可用宽度计算（8 格在 320dp 屏上也不溢出），高度随之等比。
+ * 格子均分可用宽度（8 格在 320dp 屏上也不溢出），高度随之等比。
  */
 @Composable
 fun SegmentedCodeInput(
@@ -76,11 +77,15 @@ fun SegmentedCodeInput(
 
     BoxWithConstraints(modifier) {
         val gap = Spacing.xs + 2.dp
-        val cellWidth = ((maxWidth - gap * (length - 1)) / length).coerceIn(22.dp, 34.dp)
+        // 均分整行宽度；只保底，不设上限，避免大屏上两侧留白。
+        val cellWidth = ((maxWidth - gap * (length - 1)) / length).coerceAtLeast(22.dp)
         val cellHeight = cellWidth * 1.34f
 
-        Box {
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Box(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
                 repeat(length) { index ->
                     CodeCell(
                         char = value.getOrNull(index),
