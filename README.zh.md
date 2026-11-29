@@ -44,11 +44,23 @@ make up
 ```bash
 make up             # 构建并启动
 make build          # 仅构建镜像
-make push           # 推送到 Docker Hub
+make pull           # 拉取已发布镜像（APP_TAG，默认 latest）
+make push           # 推送到 GHCR
 make down           # 停止服务
 make logs           # 查看日志
 make clean          # 清理资源
 ```
+
+### 从 GHCR 部署
+
+服务器上不需要源码构建，直接拉取已发布的镜像：
+
+```bash
+APP_TAG=latest docker compose pull
+docker compose up -d
+```
+
+`APP_TAG` 用具体版本（如 `v20261129-1c511b1`）可以固定部署版本；不填默认 `latest`。
 
 ### CI/CD
 

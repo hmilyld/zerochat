@@ -42,11 +42,23 @@ All services (frontend, backend, Redis) run in a single container. Ports: 5173 (
 ```bash
 make up             # 构建并启动
 make build          # 仅构建镜像
-make push           # 推送到 Docker Hub
+make pull           # 拉取已发布镜像（APP_TAG，默认 latest）
+make push           # 推送到 GHCR
 make down           # 停止服务
 make logs           # 查看日志
 make clean          # 清理资源
 ```
+
+### Deploy from GHCR
+
+The server does not need a local build; pull the published image:
+
+```bash
+APP_TAG=latest docker compose pull
+docker compose up -d
+```
+
+Pin `APP_TAG` to a version tag (such as `v20261129-1c511b1`) for a reproducible deploy; it defaults to `latest`.
 
 ### CI/CD
 
