@@ -34,7 +34,7 @@ jobs:
 
       # RelayEndToEndTest 会启动真实的 packages/relay 子进程；
       # 没有 node 依赖时该用例会自动跳过（Assume），这里刻意不跳过。
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 

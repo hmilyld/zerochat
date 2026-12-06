@@ -40,7 +40,7 @@ jobs:
           java-version: '21'
 
       # 生成 update.json 的脚本是 Node 写的。
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
