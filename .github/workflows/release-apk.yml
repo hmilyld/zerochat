@@ -104,7 +104,7 @@ jobs:
             --changelog ../../CHANGELOG.md \
             --notes-out release-notes.md
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: ZeroChat ${{ steps.version.outputs.name }}
           body_path: packages/android/release-notes.md
